@@ -1,0 +1,202 @@
+(function () {
+  const { ZONES, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18' };
+  let step = 0, done = STEPS.map(() => false), good = '', held = false, msg = '', hall = null;
+  const bank = () => S.page && S.bank ? S.page + S.bank : null;
+  const sceneAt = i => SCENES.find(s => s.bank === bank() && s.f === i + 1);
+  const active = () => S.faders.map((v, i) => ({ v, s: sceneAt(i) })).filter(x => x.v > .01 && x.s);
+
+  const api = {
+    get masters() { return S.masters; }, get faders() { return S.faders; }, get page() { return S.page; }, get bank() { return S.bank; },
+    set(o) { Object.assign(S, JSON.parse(JSON.stringify(o))); S.dbo = false; S.solo = null; msg = ''; update(); }
+  };
+
+  /* ---------- panels ---------- */
+  const fader = (id, label, name, cls) => `<div class="fader ${cls}" id="${id}" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="10" aria-label="${name}"><div class="track"><div class="cap"></div></div><span>${label}</span></div>`;
+  $('#p-console').innerHTML = `
+    <div class="task"><h2 id="tk-h"></h2><button class="btn" id="tk-b"></button><p id="tk-p" aria-live="polite"></p></div>
+    <div class="desk">
+      <div class="keys"><div class="grid">
+        ${[1, 2, 3].map(n => `<button class="key" id="p${n}" aria-label="Page ${n}">${n}</button>`).join('')}
+        <button class="key r" id="dbo" aria-label="DBO, blackout" title="Blackout">DBO</button><button class="key w" id="bA" aria-label="Page A">A</button><button class="key w" id="bB" aria-label="Page B">B</button>
+      </div><div class="lcd" id="lcd"></div></div>
+      <div class="slots">${fader('m0', 'G', 'Grand master', 'm')}${fader('m1', 'F', 'Fixture master', 'm')}${fader('m2', 'P', 'Playback master', 'm')}<i></i>${S.faders.map((_, i) => fader('f' + i, i + 1, 'Scene fader ' + (i + 1), '')).join('')}</div>
+      <div class="cap-l"><span>3 masters</span><span>Scene faders 1 to 10</span></div>
+    </div>
+    <div class="msg" id="msg" role="status" hidden></div><ol class="list" id="list"></ol>`;
+
+  const BANKS = ['1A', '1B', '2A', '2B'], FILT = { all: 'All', white: 'White', colour: 'Colour', blink: 'Blinking' };
+  let filt = 'all';
+  $('#p-scenes').innerHTML = `<div class="find"><input id="q" type="search" placeholder="Search, for example rostrum" aria-label="Search scenes">${Object.keys(FILT).map(k => `<button class="chip" data-f="${k}">${FILT[k]}</button>`).join('')}</div><div id="sc"></div>`;
+  function drawScenes() {
+    const q = $('#q').value.trim().toLowerCase();
+    $$('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filt));
+    const hit = SCENES.filter(s => (filt === 'all' || s.kind === filt) && (s.name + ' ' + s.manual).toLowerCase().includes(q));
+    const swatch = l => `<i style="background:${/rain/.test(l.fx) ? 'linear-gradient(90deg,red,#fd0,#2d5,#25f,#c2f)' : l.color}"></i>`;
+    const tail = hit.length ? (q || filt !== 'all' ? '' : '<h3>Page 3, A and B</h3><p>Empty in the manual.</p>') : '<p>No scene matches. Try another word, or choose All.</p>';
+    $('#sc').innerHTML = BANKS.map(b => {
+      const r = hit.filter(s => s.bank === b); if (!r.length) return '';
+      return `<h3>Page ${b[0]}, ${b[1]}</h3>` + r.map(s => `<div class="scene"><div class="sw">${s.looks.map(swatch).join('')}</div>
+        <div><h4>Fader ${s.f}: ${s.name}</h4><p>Manual: ${s.manual}</p>${s.kind === 'blink' ? '<p class="warn">Flashing lights. Ask your teacher first.</p>' : ''}${s.check ? `<p class="flag">To confirm: ${s.check}</p>` : ''}</div>
+        <button class="btn" data-try="${SCENES.indexOf(s)}" aria-label="Try ${s.name}">Try it</button></div>`).join('');
+    }).join('') + tail;
+  }
+  $('#p-scenes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) { filt = b.dataset.f; drawScenes(); }
+    if (b.dataset.try) { const s = SCENES[b.dataset.try]; api.set({ masters: [1, 1, 1], page: +s.bank[0], bank: s.bank[1], faders: S.faders.map((_, i) => i + 1 === s.f ? 1 : 0) }); }
+  });
+  $('#q').addEventListener('input', drawScenes);
+
+  const dot = f => `<button class="dot ${f.type}" data-id="${f.id}" aria-label="${f.row}, light ${f.n}, ${TYPES[f.type].name}">${f.n}</button>`;
+  const row = r => `<div class="r">${FIX.filter(f => f.row === r).map(dot).join('')}</div>`;
+  $('#p-lights').innerHTML = `<div class="plan"><p>Back of stage</p>${row('Stage row 3')}${row('Stage row 2')}${row('Stage row 1')}<p>Front of stage</p><div class="walls">${row('Left wall')}${row('Right wall')}</div></div><div id="info"></div>`;
+  function drawInfo() {
+    const f = FIX.find(x => x.id === S.pick), t = TYPES[f.type];
+    $('#info').innerHTML = `<div class="info"><img src="${t.photo}" alt="${t.name}"><div><h2>${f.row}, light ${f.n}</h2><p>${t.name}. ${t.job} ${f.note || ''}</p></div></div>
+      <dl>${f.zone ? `<dt>Position</dt><dd>${f.row}, ${f.place}</dd><dt>Stage zone</dt><dd>Zone ${f.zone} of ${ZONES.length}, ${ZONES[f.zone - 1]}</dd>` : ''}<dt>On the console</dt><dd>Page of Fixture ${f.page}, fader ${f.n} or button ${f.n}</dd><dt>DMX address</dt><dd>${f.dmx[0]} to ${f.dmx[1]}</dd><dt>Model</dt><dd>ABtUS ${t.model}</dd></dl>
+      ${f.check ? `<p class="flag">To confirm: ${f.check}</p>` : ''}<button class="btn fill" id="solo">${S.solo === f.id ? 'Turn it off' : 'Find it in the hall'}</button>`;
+    $$('.dot').forEach(d => d.setAttribute('aria-pressed', d.dataset.id === S.pick));
+    if (hall) hall.select(S.pick);
+  }
+  function pick(id) { S.pick = id; S.solo = null; update(); drawInfo(); }
+  $('#p-lights').addEventListener('click', e => {
+    const d = e.target.closest('.dot');
+    if (d) pick(d.dataset.id);
+    if (e.target.id === 'solo') { S.solo = S.solo === S.pick ? null : S.pick; update(); drawInfo(); $('#solo').focus(); }
+  });
+
+  const fig = (m, t, c) => `<figure>${m}<figcaption><b>${t}</b>${c}</figcaption></figure>`;
+  const vid = (poster, src, label) => `<video controls loop muted playsinline preload="none" poster="${poster}" src="${src}" aria-label="${label}"></video>`;
+  $('#p-hall').innerHTML =
+    fig(vid('media/stage.jpg', 'media/stage.mp4', 'Coloured lights on the stage'), 'The stage with colours running', 'PAR lights colour the floor. Cyclorama lights colour the back wall.') +
+    fig('<img src="media/rig.jpg" alt="Looking up at two rows of lights above the stage">', 'Stage rows 1 and 2, from below', 'Each row has 6 square panels and 2 round PAR lights. The PARs are lit in this photo.') +
+    fig('<img src="media/console.jpg" alt="Labelled photo of the lighting console">', 'The console', 'This guide shows only the part you need for scenes: the page buttons and the bottom row of faders.') +
+    fig(vid('media/touchpanel.jpg', 'media/touchpanel.mp4', 'Wall touch panel changing between scenes'), 'Wall touch panel', 'It has All On, All Off and Scenes 1 to 8. <span class="flag">To confirm: the manual does not explain this panel.</span>') +
+    fig('<img src="media/dmx.jpg" alt="Printed sheet of DMX addresses">', 'DMX address sheet', 'Each light listens on its own channel numbers. You only need these when setting up or fixing a light.');
+
+  /* ---------- tabs ---------- */
+  const tabs = $$('[role=tab]');
+  function tab(n, focus) {
+    tabs.forEach(t => {
+      const on = t.id === 't-' + n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      $('#p-' + t.id.slice(2)).hidden = !on; if (on && focus) t.focus();
+    });
+    if (n === 'lights') return drawInfo();
+    S.solo = null; update(); if (hall) hall.select(null);
+  }
+  tabs.forEach((t, i) => {
+    t.onclick = () => tab(t.id.slice(2));
+    t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) tab(tabs[(i + d + 4) % 4].id.slice(2), true); };
+  });
+
+  /* ---------- console controls ---------- */
+  const get = id => (id[0] === 'm' ? S.masters : S.faders)[id[1]];
+  function put(id, v) {
+    v = Math.min(1, Math.max(0, v)); v = v < .03 ? 0 : v > .97 ? 1 : v;
+    (id[0] === 'm' ? S.masters : S.faders)[id[1]] = v; S.solo = null; msg = ''; update();
+  }
+  $$('.fader').forEach(el => {
+    const tr = el.querySelector('.track');
+    const at = e => { const r = tr.getBoundingClientRect(); put(el.id, 1 - (e.clientY - r.top - 12) / (r.height - 24)); };
+    el.onpointerdown = e => { if (e.button) return; el.setPointerCapture(e.pointerId); held = true; at(e); };
+    el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) at(e); };
+    el.onpointerup = el.onpointercancel = () => { if (held) { held = false; update(); } };
+    el.onkeydown = e => {
+      const v = get(el.id), k = { ArrowUp: v + .1, ArrowRight: v + .1, ArrowDown: v - .1, ArrowLeft: v - .1, PageUp: v + .3, PageDown: v - .3, Home: 0, End: 1 }[e.key];
+      if (k !== undefined) { e.preventDefault(); put(el.id, k); }
+    };
+  });
+  function choose(o) {
+    const same = Object.keys(o).every(k => S[k] === o[k]);
+    if (!same && S.faders.some(v => v > 0)) { msg = 'Bring every scene fader down to 0 before you change page. It avoids lights changing suddenly during an event.'; return update(); }
+    Object.assign(S, o); msg = ''; update();
+  }
+  [1, 2, 3].forEach(n => { $('#p' + n).onclick = () => choose({ page: n }); });
+  ['A', 'B'].forEach(b => { $('#b' + b).onclick = () => choose({ bank: b }); });
+  $('#dbo').onclick = () => { S.dbo = !S.dbo; update(); };
+
+  /* ---------- lesson ---------- */
+  $('#steps').innerHTML = STEPS.map((s, i) => `<li><button data-i="${i}"><small></small>${s.title}</button></li>`).join('');
+  $('#steps').onclick = e => { const b = e.target.closest('button'); if (b) { step = +b.dataset.i; good = ''; done[step] = false; tab('console'); } };
+  $('#tk-b').onclick = () => {
+    if (step < STEPS.length) return STEPS[step].show(api);
+    step = 0; done = done.map(() => false); good = '';
+    api.set({ masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null });
+  };
+  function lesson() {
+    // A step completes when you let go of the fader, so passing through "half" does not count.
+    if (!held && step < STEPS.length && !$('#p-console').hidden && STEPS[step].ok(api)) { done[step] = true; good = STEPS[step].done; step++; }
+    const n = done.filter(Boolean).length, s = STEPS[step];
+    $('#count').textContent = n + '/' + STEPS.length; $('#bar').style.width = n / STEPS.length * 100 + '%';
+    $('#tk-h').textContent = s ? `${step + 1}. ${s.title}` : 'Lesson complete';
+    const html = (good ? `<span class="good">${good}</span> ` : '') + (s ? s.text : 'Open Scenes to try the others.');
+    if ($('#tk-p').dataset.h !== html) { $('#tk-p').dataset.h = html; $('#tk-p').innerHTML = html; }
+    $('#tk-b').textContent = s ? 'Show me' : 'Start again';
+    $$('#steps button').forEach((b, i) => {
+      b.classList.toggle('done', done[i]); b.querySelector('small').textContent = done[i] ? 'Done' : 'Step ' + (i + 1);
+      if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    const want = s ? s.target.filter(t => !(t[0] === 'm' && get(t) > .95)) : [];
+    $$('.fader,.key').forEach(e => e.classList.toggle('target', want.includes(e.id)));
+  }
+
+  /* ---------- draw state ---------- */
+  function update() {
+    $$('.fader').forEach(el => {
+      const v = get(el.id), f = el.id[0] === 'f';
+      el.querySelector('.cap').style.top = (1 - v) * 126 + 'px'; el.setAttribute('aria-valuenow', Math.round(v * 10));
+      el.classList.toggle('on', v > 0); el.classList.toggle('empty', f && !sceneAt(+el.id[1]));
+    });
+    [1, 2, 3].forEach(n => $('#p' + n).setAttribute('aria-pressed', S.page === n));
+    ['A', 'B'].forEach(b => $('#b' + b).setAttribute('aria-pressed', S.bank === b));
+    $('#dbo').setAttribute('aria-pressed', S.dbo);
+    const on = active(), low = S.masters[0] * S.masters[2] < .02, b = bank();
+    const why = S.dbo ? 'Blackout is on. Press DBO again.' : on.length && low ? 'The masters are down, so nothing shows.' : '';
+    $('#lcd').innerHTML = `<b>${b ? `Page ${b[0]}, ${b[1]}` : S.page ? `Page ${S.page}, choose A or B` : S.bank ? 'Choose page 1, 2 or 3' : 'No page chosen'}</b>${why || (on.length ? on.map(x => x.s.name + ' at ' + Math.round(x.v * 10)).join(' + ') : 'No scene on')}`;
+    $('#msg').hidden = !msg; $('#msg').textContent = msg;
+    const mine = SCENES.filter(s => s.bank === b);
+    $('#list').innerHTML = !b ? '' : mine.length ? mine.map(s => `<li class="${S.faders[s.f - 1] > 0 ? 'on' : ''}"><b>Fader ${s.f}</b>${s.name}</li>`).join('') : '<li>This page is empty in the manual.</li>';
+    const f = S.solo && FIX.find(x => x.id === S.solo);
+    $('#now').innerHTML = f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
+      : on.length && !why ? `${on.map(x => x.s.name).join(' + ')}<small>Page ${b[0]}, ${b[1]}, fader ${on.map(x => x.s.f).join(' + ')}</small>` : (why || 'All lights off');
+    lesson();
+  }
+
+  /* ---------- light output: the brightest scene wins on each light ---------- */
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const hue = h => [0, 4, 2].map(o => Math.min(1, Math.max(0, Math.abs(((h * 6 + o) % 6) - 3) - 1)));
+  const cur = {}; FIX.forEach(f => { cur[f.id] = [0, 0, 0]; });
+  function wanted(t) {
+    if (S.solo) return { [S.solo]: [1, 1, 1] };
+    const out = {}, lv = {}, m = S.dbo ? 0 : S.masters[0] * S.masters[2];
+    active().forEach(({ v, s }) => s.looks.forEach(l => l.ids.forEach((id, i) => {
+      const k = v * m; if (k <= (lv[id] || 0)) return; lv[id] = k;
+      const c = /rain/.test(l.fx) ? hue(((calm ? 0 : t / 6000) + i / l.ids.length) % 1) : rgb(l.color);
+      const lit = /blink/.test(l.fx) && !calm && t % 1200 > 700 ? 0 : 1; // under 1 flash a second
+      out[id] = c.map(x => x * k * lit);
+    })));
+    return out;
+  }
+  try { hall = Hall($('#gl'), $('#labels'), id => { tab('lights'); pick(id); }); }
+  catch (e) {
+    console.error(e); $('.tools').remove(); $('.hint').remove();
+    $('#view').insertAdjacentHTML('beforeend', '<p class="nogl">This device cannot show the 3D hall. Open Lights to see the plan light up instead.</p>');
+  }
+  $$('[data-cam]').forEach(b => { b.onclick = () => hall.view(b.dataset.cam); });
+  $$('[data-zoom]').forEach(b => { b.onclick = () => hall.zoom(+b.dataset.zoom); });
+  const dots = {}; $$('.dot').forEach(d => { dots[d.dataset.id] = d; });
+  let last = 0;
+  function loop(t) {
+    const want = wanted(t), k = calm ? 1 : 1 - Math.exp(-(t - last) / 70); last = t; let changed = false;
+    for (const id in cur) {
+      const c = cur[id], w = want[id] || [0, 0, 0]; let hit = false;
+      for (let i = 0; i < 3; i++) { const d = w[i] - c[i]; if (d) { c[i] = Math.abs(d) < .004 ? w[i] : c[i] + d * k; hit = true; } }
+      if (hit) { changed = true; dots[id].style.background = `rgb(${c.map((x, i) => Math.round([35, 44, 60][i] + x * [220, 211, 195][i]))})`; }
+    }
+    if (hall) hall.frame(cur, changed);
+    requestAnimationFrame(loop);
+  }
+  drawScenes(); tab('console'); requestAnimationFrame(loop);
+})();

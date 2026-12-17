@@ -1,0 +1,148 @@
+/* Draws the hall. Light is painted with additive pools and beams, so it stays fast on school laptops. */
+window.Hall = function (canvas, labelBox, onPick) {
+  const T = THREE, FIX = GUIDE.FIX;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  const scene = new T.Scene(); scene.background = new T.Color('#10141d');
+  const cam = new T.PerspectiveCamera(38, 1, .1, 200);
+  const ctl = new T.OrbitControls(cam, canvas);
+  ctl.maxPolarAngle = 1.5; ctl.minDistance = 8; ctl.maxDistance = 50; ctl.enablePan = false;
+  const hemi = new T.HemisphereLight('#c9d6f5', '#39405a', .6); scene.add(hemi);
+  const sun = new T.DirectionalLight('#ffffff', .25); sun.position.set(4, 12, 14); scene.add(sun);
+
+  const edge = new T.LineBasicMaterial({ color: '#6f7f9d' }), faint = new T.LineBasicMaterial({ color: '#3d4960' });
+  const mat = (c, o) => new T.MeshLambertMaterial(Object.assign({ color: c, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }, o));
+  const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+  function add(geo, m, x, y, z, parent, line) { // line: null = no outline
+    const o = new T.Mesh(geo, m); o.position.set(x, y, z);
+    if (line !== null) o.add(new T.LineSegments(new T.EdgesGeometry(geo, 25), line || edge));
+    (parent || scene).add(o); return o;
+  }
+
+  // Hall shell. Walls face inwards only, so they disappear when you look from outside.
+  add(new T.PlaneGeometry(22, 15), mat('#4b4450'), 0, 0, 7.5, null, faint).rotation.x = -Math.PI / 2;
+  [-1, 1].forEach(s => { add(new T.PlaneGeometry(15, 7.5), mat('#343c4e'), s * 11, 3.75, 7.5, null, null).rotation.y = -s * Math.PI / 2; });
+  add(box(14, 1, 7.4), mat('#6d5a48'), 0, .5, -3.7);
+  for (let i = 0; i < 4; i++) { const h = .22 * (4 - i); add(box(16, h, .4), mat('#5a4b40'), 0, h / 2, .2 + i * .4); }
+  add(new T.PlaneGeometry(14, 6.6), mat('#8b8f9c'), 0, 4.3, -7.4);
+  add(new T.PlaneGeometry(6, 2), mat('#a9adb8'), 0, 5.2, -7.37);
+  [-1, 1].forEach(s => {
+    add(new T.PlaneGeometry(4, 7.5), mat('#3d465a'), s * 9, 3.75, 0);
+    add(new T.PlaneGeometry(1.4, 4.2), mat('#2f6a4c'), s * 9, 4.4, .05);
+    for (let k = 0; k < 3; k++) add(box(.9, 5.8, .12), mat('#1c1f2b'), s * 6.5, 3.9, -.9 - k * 2.3, null, faint);
+  });
+  [-3.5, 0, 3.5].forEach(x => { // zone lines on the stage floor
+    scene.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 1.01, 0), new T.Vector3(x, 1.01, -7.4)]), faint));
+  });
+  const header = new T.LineSegments(new T.EdgesGeometry(box(14, .9, .1)), edge); header.position.y = 7.05; scene.add(header);
+  const rostrumMat = mat('#7a5a3c'); add(box(.8, 1.15, .6), rostrumMat, 5, 1.58, -1.1);
+  [[-1, 11.6], [-3.4, 11.6], [-5.6, 9.6]].forEach(([z, w]) => add(box(w, .07, .07), mat('#7c879b'), 0, 6.75, z, null, null));
+
+  // Soft round light texture
+  const tc = document.createElement('canvas'); tc.width = tc.height = 128;
+  const g2 = tc.getContext('2d'), gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(.45, '#999'); gr.addColorStop(1, '#000');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+  const tex = new T.CanvasTexture(tc);
+  const clip = [new T.Plane(new T.Vector3(1, 0, 0), 7), new T.Plane(new T.Vector3(-1, 0, 0), 7), new T.Plane(new T.Vector3(0, 0, -1), 0), new T.Plane(new T.Vector3(0, 0, 1), 7.4), new T.Plane(new T.Vector3(0, 1, 0), -1)];
+  const glow = o => new T.MeshBasicMaterial(Object.assign({ color: 0, transparent: true, blending: T.AdditiveBlending, depthWrite: false }, o));
+  const GAIN = { panel: [.34, .045], par: [.8, .16], spot: [.42, .1], cyc: [.75, .05] }; // floor pool, beam
+
+  const units = {}, hits = [], X = i => -5.4 + (i - 1) * (10.8 / 7);
+  FIX.forEach(f => {
+    let p, t, r;
+    if (f.type === 'spot') {
+      const side = f.n <= 4 ? -1 : 1, k = (f.n - 1) % 4;
+      p = [side * 10.6, 6.9 - k * 1.15, 6]; t = [-5.25 + (f.zone - 1) * 3.5, 1, -2.6]; r = 2.3; // one column per wall, one zone each
+    } else if (f.type === 'cyc') { p = [-4.2 + (f.n - 1) * 2.8, 6.4, -5.6]; t = [p[0], 3.6, -7.4]; r = 2.9; }
+    else {
+      const z = f.page === 1 ? -1 : -3.4;
+      p = [X(f.n), 6.35, z]; t = f.id === 'r18' ? [5, 1, -1.1] : [X(f.n) * .85, 1, z - .7]; r = f.type === 'par' ? 1.7 : 2.3;
+    }
+    const P = new T.Vector3(...p), A = new T.Vector3(...t), g = new T.Group(); g.position.copy(P); scene.add(g); g.lookAt(A);
+    const body = mat('#3a4354'), lens = new T.MeshBasicMaterial({ color: '#59647a' });
+    if (f.type === 'par' || f.type === 'spot') {
+      const len = f.type === 'spot' ? .95 : .45, rad = f.type === 'spot' ? .24 : .32;
+      add(new T.CylinderGeometry(rad, rad * .8, len, 16), body, 0, 0, 0, g).rotation.x = Math.PI / 2;
+      add(new T.CircleGeometry(rad * .86, 20), lens, 0, 0, len / 2 + .02, g, null);
+    } else {
+      const w = f.type === 'cyc' ? 1.2 : .72, h = .56;
+      add(box(w, h, .16), body, 0, 0, 0, g);
+      add(new T.PlaneGeometry(w * .86, h * .8), lens, 0, 0, .1, g, null);
+      [-1, 1].forEach(s => { add(new T.PlaneGeometry(.3, h), mat('#262d3b', { side: T.DoubleSide }), s * (w / 2 + .1), 0, .19, g).rotation.y = -s * .95; });
+    }
+    const hit = add(new T.SphereGeometry(.62, 8, 6), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, g, null);
+    hit.userData.id = f.id; hits.push(hit);
+    const ring = new T.Mesh(new T.TorusGeometry(.75, .04, 6, 32), new T.MeshBasicMaterial({ color: '#ffc94d' })); ring.visible = false; g.add(ring);
+
+    const pool = glow({ map: tex, clippingPlanes: clip }), pm = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), pool);
+    if (f.type === 'cyc') { pm.position.set(p[0], 3.9, -7.33); pm.scale.y = 1.25; }
+    else { pm.rotation.x = -Math.PI / 2; pm.position.set(t[0], 1.02 + hits.length * .0008, t[2]); if (f.type === 'spot') pm.scale.y = 1.25; }
+    scene.add(pm);
+
+    const len = P.distanceTo(A), cg = new T.CylinderGeometry(.2, r * .62, len, 20, 1, true), n = cg.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.fill(cg.attributes.position.getY(i) > 0 ? 1 : .1, i * 3, i * 3 + 3);
+    cg.setAttribute('color', new T.BufferAttribute(col, 3));
+    const beam = glow({ vertexColors: true, side: T.DoubleSide }), bm = new T.Mesh(cg, beam);
+    bm.position.copy(P).lerp(A, .5); bm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), P.clone().sub(A).normalize()); scene.add(bm);
+    units[f.id] = { lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
+  });
+
+  const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5, 2.3, -1.1]]
+    .map(([s, ...p]) => { const e = document.createElement('span'); e.textContent = s; labelBox.append(e); return { e, w: e.offsetWidth / 2 + 6, p: new T.Vector3(...p) }; });
+
+  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3] };
+  let dirty = true, W = 0, H = 0, view = 'corner', moved = false;
+  function fit() { // keep the whole hall in frame on narrow screens
+    const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), k = Math.max(1, 1.5 / cam.aspect);
+    ctl.maxDistance = 50 * k;
+    cam.position.set(c[0], c[1], c[2]).sub(t).multiplyScalar(k).add(t); ctl.target.copy(t); ctl.update(); dirty = true;
+  }
+  ctl.addEventListener('change', () => { dirty = true; });
+  ctl.addEventListener('start', () => { moved = true; });
+  function size() {
+    const b = canvas.parentElement; if (b.clientWidth === W && b.clientHeight === H) return;
+    W = b.clientWidth; H = b.clientHeight; renderer.setSize(W, H, false);
+    cam.aspect = W / H; cam.updateProjectionMatrix(); dirty = true; if (!moved) fit();
+  }
+  new ResizeObserver(size).observe(canvas.parentElement);
+
+  let down = null;
+  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const r = canvas.getBoundingClientRect(), rc = new T.Raycaster();
+    rc.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
+    const h = rc.intersectObjects(hits)[0]; if (h) onPick(h.object.userData.id);
+  });
+
+  const v = new T.Vector3(), off = new T.Color('#59647a'), avg = new T.Color(), white = new T.Color('#c9d6f5');
+  size(); fit();
+  return {
+    view(n) { view = n; moved = false; fit(); },
+    zoom(k) { moved = true; cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target); ctl.update(); dirty = true; },
+    select(id) { for (const k in units) units[k].ring.visible = k === id; dirty = true; },
+    frame(out, changed) { // out: { id: [r, g, b] }, already scaled by brightness
+      if (changed) {
+        avg.setRGB(0, 0, 0);
+        for (const k in units) {
+          const u = units[k], c = out[k], lit = Math.max(...c);
+          u.col.setRGB(c[0], c[1], c[2]); u.pm.visible = u.bm.visible = lit > .004;
+          u.pool.color.copy(u.col).multiplyScalar(u.gain[0]); u.beam.color.copy(u.col).multiplyScalar(u.gain[1]);
+          u.lens.color.copy(off).lerp(u.col, Math.min(1, lit * 1.5)); avg.add(u.col);
+        }
+        avg.multiplyScalar(1 / FIX.length);
+        const a = Math.max(avg.r, avg.g, avg.b);
+        hemi.color.copy(white).lerp(avg.clone().multiplyScalar(1 / (a || 1)), a * .5); hemi.intensity = .6 + a * .5;
+        rostrumMat.emissive.copy(units.r18.col).multiplyScalar(.45); dirty = true;
+      }
+      if (!dirty) return;
+      dirty = false; renderer.render(scene, cam);
+      tags.forEach(t => {
+        v.copy(t.p).project(cam);
+        t.e.style.transform = `translate(${Math.min(W - t.w, Math.max(t.w, (v.x + 1) / 2 * W))}px,${(1 - v.y) / 2 * H}px) translate(-50%,calc(-100% - 12px))`;
+      });
+    }
+  };
+};

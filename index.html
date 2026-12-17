@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hall Lighting Guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M11 3h10v8H11z" fill="currentColor"/><path d="M11 13h10l8 16H3z" fill="#f0b429"/></svg>
+  <div class="brand"><h1>Hall Lighting Guide</h1><p>Nan Hua High School, Infocomm Club</p></div>
+  <div class="progress"><span>Run a scene</span><div class="bar"><i id="bar"></i></div><b id="count">0/6</b></div>
+</header>
+
+<main>
+  <section id="view" aria-label="3D model of the hall">
+    <canvas id="gl"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="now"></div>
+    <div class="tools" role="group" aria-label="Change the view">
+      <button data-cam="corner">Corner</button><button data-cam="front">Audience</button><button data-cam="top">Above</button>
+      <button data-zoom=".85" aria-label="Zoom in">+</button><button data-zoom="1.18" aria-label="Zoom out">−</button>
+    </div>
+    <p class="hint">Drag to turn. Tap a light to see what it is.</p>
+  </section>
+
+  <aside>
+    <nav role="tablist" aria-label="Guide sections">
+      <button role="tab" id="t-console" aria-controls="p-console">Console</button>
+      <button role="tab" id="t-scenes" aria-controls="p-scenes">Scenes</button>
+      <button role="tab" id="t-lights" aria-controls="p-lights">Lights</button>
+      <button role="tab" id="t-hall" aria-controls="p-hall">Real hall</button>
+    </nav>
+    <div class="panel" role="tabpanel" id="p-console" aria-labelledby="t-console"></div>
+    <div class="panel" role="tabpanel" id="p-scenes" aria-labelledby="t-scenes" hidden></div>
+    <div class="panel" role="tabpanel" id="p-lights" aria-labelledby="t-lights" hidden></div>
+    <div class="panel" role="tabpanel" id="p-hall" aria-labelledby="t-hall" hidden></div>
+  </aside>
+</main>
+
+<footer>
+  <div class="lesson"><h2>Lesson: Run a scene</h2><p>Still to come: power up, meet the lights, single lights, save a scene, event day</p></div>
+  <ol id="steps"></ol>
+</footer>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script src="hall.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

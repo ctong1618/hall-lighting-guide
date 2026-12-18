@@ -84,7 +84,7 @@
   $('#p-hall').innerHTML =
     fig(vid('media/stage.jpg', 'media/stage.mp4', 'Coloured lights on the stage'), 'The stage with colours running', 'PAR lights colour the floor. Cyclorama lights colour the back wall.') +
     fig('<img src="media/screen.jpg" alt="The stage with the screen down and the back wall lit purple">', 'Screen down, back wall lit', 'The centre lights of rows 1 and 2 are off, so the picture stays clear. Row 3 lights the back wall around the screen.') +
-    fig('<img src="media/screenside.jpg" alt="The screen seen from the side of the stage, with a row of lights above">', 'The screen from the side of the stage', 'The screen hangs in the middle of the stage, under the rows of lights.') +
+    fig('<img src="media/screenside.jpg" alt="The screen seen from the side of the stage, with a row of lights above">', 'The screen from the side of the stage', 'The screen hangs just behind stage row 2.') +
     fig('<img src="media/rig2.jpg" alt="Looking up at stage rows 1 and 2 next to the screen">', 'Rows 1 and 2 beside the screen', 'You can see how close the lights are to the screen.') +
     fig('<img src="media/rig.jpg" alt="Looking up at two rows of lights above the stage">', 'Stage rows 1 and 2, from below', 'Each row has 6 square panels and 2 round PAR lights. The PARs are lit in this photo.') +
     fig('<img src="media/console.jpg" alt="Labelled photo of the lighting console">', 'The console', 'This guide shows only the part you need for scenes: the page buttons and the bottom row of faders.') +

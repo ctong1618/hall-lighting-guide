@@ -28,11 +28,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 456px;gap:14px;padding:0 2
 .tools{position:absolute;left:16px;bottom:14px;display:flex;gap:4px}
 .tools button{height:36px;min-width:36px;padding:0 10px;border:1px solid #4a566b;border-radius:6px;background:#1b2230;color:#e6ecf6;font-size:14px}
 .tools button:hover{background:#2c364a}
-.stagebtns{position:absolute;right:16px;bottom:14px;display:flex;gap:4px}
+.stagebtns{position:absolute;left:16px;bottom:56px;display:flex;gap:4px}
 .stagebtns button,.stagebtns select{height:36px;padding:0 12px;border:1px solid #4a566b;border-radius:6px;background:#1b2230;color:#e6ecf6;font-size:14px}
 .stagebtns button:hover{background:#2c364a}
 .stagebtns [aria-pressed=true]{background:#e6ecf6;color:var(--ink);border-color:#e6ecf6}
-#warn{position:absolute;left:16px;right:16px;bottom:60px;max-width:520px;margin:0 auto;padding:8px 12px;border-radius:6px;background:var(--amber-bg);color:var(--amber);font-size:15px}
+#warn{position:absolute;left:16px;right:16px;bottom:102px;max-width:520px;margin:0 auto;padding:8px 12px;border-radius:6px;background:var(--amber-bg);color:var(--amber);font-size:15px}
 .nogl{position:absolute;inset:0;display:grid;place-content:center;padding:30px;text-align:center}
 aside{background:var(--card);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 nav{display:flex;border-bottom:1px solid var(--line);flex:none}
@@ -117,6 +117,14 @@ nav :focus-visible{outline-offset:-3px}
 .dot[aria-pressed=true]{outline:3px solid #ffc94d;outline-offset:1px}
 .info{display:grid;grid-template-columns:120px 1fr;gap:4px 16px;margin-top:16px}
 .info img{width:120px;height:110px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+.whites{width:100%;border-collapse:collapse;margin:10px 0 8px;font-size:15px}
+.whites th,.whites td{text-align:left;vertical-align:middle;padding:9px 8px 9px 0;border-bottom:1px solid #d5dbe2}
+.whites thead th{font-size:14px;font-weight:500}
+.whites tbody th{font-weight:600;white-space:nowrap}
+.whites td:last-child{padding-right:0;text-align:right}
+.whites i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #8a94a3;margin-right:6px;vertical-align:-2px}
+.whites small{display:block;font-size:14px;font-weight:400}
+.whites+.note{font-size:14px;margin-bottom:18px}
 .info h2{font-size:19px;margin-bottom:4px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0;font-size:15px}
 dt{color:var(--soft)}

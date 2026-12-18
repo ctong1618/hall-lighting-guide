@@ -1,5 +1,5 @@
 (function () {
-  const { AIMS, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const { AIMS, TYPES, FIX, SCENES, STEPS, WHITES } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18', curtain: false, screen: 'up', panel: false };
   let step = 0, done = STEPS.map(() => false), good = '', held = false, msg = '', hall = null;
@@ -45,8 +45,9 @@
   $('#p-scenes').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.f) { filt = b.dataset.f; drawScenes(); }
-    if (b.dataset.try) { const s = SCENES[b.dataset.try]; api.set({ masters: [1, 1, 1], page: +s.bank[0], bank: s.bank[1], faders: S.faders.map((_, i) => i + 1 === s.f ? 1 : 0) }); }
+    if (b.dataset.try) tryScene(SCENES[b.dataset.try]);
   });
+  function tryScene(s) { api.set({ masters: [1, 1, 1], page: +s.bank[0], bank: s.bank[1], faders: S.faders.map((_, i) => i + 1 === s.f ? 1 : 0) }); }
   $('#q').addEventListener('input', drawScenes);
 
   const dot = f => `<button class="dot ${f.type}" data-id="${f.id}" aria-label="${f.row}, light ${f.n}, ${TYPES[f.type].name}">${f.n}</button>`;
@@ -57,6 +58,9 @@
     <button class="btn" data-type="${k}">Show all ${count(k)} in the hall</button></div></div>`;
   $('#p-lights').innerHTML = `<h2 class="sec">Types of light</h2><p>The hall has 28 lights of 4 types. Each type does a different job.</p>
     ${Object.entries(TYPES).map(typeCard).join('')}
+    <h2 class="sec">Warm or cool?</h2><p>Every wall spotlight has two whites. These scenes use all 8 wall spotlights and nothing else. Press Page 2, then B.</p>
+    <table class="whites"><thead><tr><th>White</th><th>Fader</th><th>Good for</th><th></th></tr></thead><tbody>${WHITES.map((w, i) => `<tr><th><i style="background:${w.color}"></i>${w.name}<small>${w.look}</small></th><td>${w.f}</td><td>${w.good}</td><td><button class="btn" data-white="${i}" aria-label="Try ${w.name} white">Try it</button></td></tr>`).join('')}</tbody></table>
+    <p class="note">"Good for" is general stage advice, not from the manual. Follow your teacher's choice for each event.</p>
     <h2 class="sec">Find a light</h2><p>Tap a light on this plan, or in the 3D hall, to see what it is and how to switch it on.</p><div class="plan"><p>Back of stage</p>${row('Stage row 3')}${row('Stage row 2')}${row('Stage row 1')}<p>Front of stage</p><div class="walls">${row('Left wall')}${row('Right wall')}</div></div><div id="info"></div>`;
   function drawInfo() {
     const f = FIX.find(x => x.id === S.pick), t = TYPES[f.type];
@@ -72,6 +76,8 @@
     const d = e.target.closest('.dot');
     if (d) pick(d.dataset.id);
     if (e.target.id === 'solo') { S.solo = soloIs([S.pick]) ? null : [S.pick]; update(); drawInfo(); $('#solo').focus(); }
+    const wh = WHITES[e.target.dataset.white];
+    if (wh) tryScene(SCENES.find(s => s.bank === wh.bank && s.f === wh.f));
     const ty = e.target.dataset.type;
     if (ty) {
       const ids = FIX.filter(f => f.type === ty).map(f => f.id); S.solo = soloIs(ids) ? null : ids; update();

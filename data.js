@@ -116,5 +116,12 @@
       ok: a => a.faders[0] < .02, show: a => a.set({ faders: only(0) }), done: 'Scene off. You can now run any scene in the hall the same way.' }
   ];
 
-  window.GUIDE = { AIMS, TYPES, FIX, SCENES, STEPS };
+  // "Warm or cool?" table. The faders come from the manual. "good" is general stage practice: edit it to match the school's own.
+  const WHITES = [
+    { name: 'Warm', look: 'Yellowish', color: W, bank: '2B', f: 2, good: 'Prize-giving, drama, choir' },
+    { name: 'Mixed', look: 'Natural white', color: WC, bank: '2B', f: 5, good: 'Speeches, assemblies, photos' },
+    { name: 'Cool', look: 'Bluish', color: C, bank: '2B', f: 8, good: 'Formal talks, dance, exhibitions' }
+  ];
+
+  window.GUIDE = { AIMS, TYPES, FIX, SCENES, STEPS, WHITES };
 })();

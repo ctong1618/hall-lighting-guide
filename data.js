@@ -6,8 +6,8 @@
   const TYPES = {
     spot: { name: 'LED zoom spotlight', plural: 'spotlights', model: 'SL-350DUAL2/N, 350 W', photo: 'media/spot.jpg',
       job: 'Lights people in one area of the stage or the steps, from the side wall of the hall.',
-      where: '8: a column of 4 on each side wall', colour: 'White, from warm to cool', pages: 'Page of Fixture 0',
-      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. Some light the steps, for people walking up to receive a prize. When the curtain is closed, these are the lights that reach the front of the stage.' },
+      where: '8, all the same type: a column of 4 on each side wall', colour: 'Two whites in every light: warm (yellowish) and cool (bluish). Use one, or mix them.', pages: 'Page of Fixture 0',
+      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. The wall lights can look like two types when some are set to warm white and others to cool white, but they are the same light. Some light the steps, for people walking up to receive a prize. When the curtain is closed, these are the lights that reach the front of the stage.' },
     panel: { name: 'LED panel light', plural: 'panel lights', model: 'PL-448X0.5/N DUAL, 200 W', photo: 'media/ledpanel.jpg',
       job: 'Soft, even white light over the stage. Can be warm white or cool white.',
       where: '12: 6 in stage row 1 and 6 in stage row 2', colour: 'White, from warm to cool', pages: 'Page of Fixture 1 and 2',

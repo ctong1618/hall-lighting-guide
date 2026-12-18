@@ -54,11 +54,11 @@ window.Hall = function (canvas, labelBox, onPick) {
   [150, 210, 270].forEach((y, i) => { sx2.fillStyle = '#c9d6f5'; sx2.fillRect(48, y, 300 - i * 50, 22); });
   sx2.fillStyle = '#f0b429'; sx2.beginPath(); sx2.arc(500, 260, 80, 0, 7); sx2.fill();
   const sg = new T.PlaneGeometry(6.4, 4.6); sg.translate(0, -2.3, 0);
-  const screenG = new T.Group(); screenG.position.set(0, 6.25, -4); scene.add(screenG);
+  const screenG = new T.Group(); screenG.position.set(0, 6.25, -4.5); scene.add(screenG);
   const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), side: T.DoubleSide }));
   const washMat = new T.MeshBasicMaterial({ color: 0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide });
   const wash = new T.Mesh(sg, washMat); wash.position.z = .01; screenG.add(slide, wash);
-  add(box(6.8, .22, .22), mat('#c9ccd3'), 0, 6.36, -4);
+  add(box(6.8, .22, .22), mat('#c9ccd3'), 0, 6.36, -4.5);
   const CENTRE = ['r13', 'r14', 'r15', 'r16', 'r23', 'r24', 'r25', 'r26'];
   const want = { curtain: 0, screen: 0 }, now = { curtain: 0, screen: 0 };
   [[-1, 11.6], [-3.4, 11.6], [-5.6, 9.6]].forEach(([z, w]) => add(box(w, .07, .07), mat('#7c879b'), 0, 6.75, z, null, null));

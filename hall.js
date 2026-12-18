@@ -64,7 +64,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   sx2.fillStyle = '#fff'; sx2.font = '600 58px Barlow, sans-serif'; sx2.fillText('Prize presentation', 48, 96);
   [150, 210, 270].forEach((y, i) => { sx2.fillStyle = '#c9d6f5'; sx2.fillRect(48, y, 300 - i * 50, 22); });
   sx2.fillStyle = '#f0b429'; sx2.beginPath(); sx2.arc(500, 260, 80, 0, 7); sx2.fill();
-  const sg = new T.PlaneGeometry(6.4, 4.6); sg.translate(0, -2.3, 0);
+  const sg = new T.PlaneGeometry(6.4, 4.95); sg.translate(0, -2.475, 0); // fully down, the bottom is 0.3 m above the stage
   const screenG = new T.Group(); screenG.position.set(0, 6.25, -4.5); scene.add(screenG);
   const stex = new T.CanvasTexture(sc); // only the part of the picture that has rolled down shows
   const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: stex, side: T.DoubleSide }));

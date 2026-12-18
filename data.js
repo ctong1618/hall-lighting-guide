@@ -7,11 +7,11 @@
     spot: { name: 'LED zoom spotlight', plural: 'spotlights', model: 'SL-350DUAL2/N, 350 W', photo: 'media/spot.jpg',
       job: 'Lights people in one area of the stage or the steps, from the side wall of the hall.',
       where: '8: a column of 4 on each side wall', colour: 'White, from warm to cool', pages: 'Page of Fixture 0',
-      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. Some light the steps, for people walking up to receive a prize.' },
+      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. Some light the steps, for people walking up to receive a prize. When the curtain is closed, these are the lights that reach the front of the stage.' },
     panel: { name: 'LED panel light', plural: 'panel lights', model: 'PL-448X0.5/N DUAL, 200 W', photo: 'media/ledpanel.jpg',
       job: 'Soft, even white light over the stage. Can be warm white or cool white.',
       where: '12: 6 in stage row 1 and 6 in stage row 2', colour: 'White, from warm to cool', pages: 'Page of Fixture 1 and 2',
-      use: 'General light over the whole stage, for assemblies and talks. It is soft, so it does not dazzle people on stage.' },
+      use: 'General light over the whole stage, for assemblies and talks. It is soft, so it does not dazzle people on stage. When the screen is down, keep the centre panels of rows 1 and 2 off. They are too bright and wash out the picture.' },
     par: { name: 'LED PAR light', plural: 'PAR lights', model: 'PARL-60X3/BD', photo: 'media/par.jpg',
       job: 'Strong coloured light on the stage floor.',
       where: '4: lights 2 and 7 in stage rows 1 and 2', colour: 'Any colour, and white', pages: 'Page of Fixture 1 and 2',
@@ -19,13 +19,13 @@
     cyc: { name: 'Cyclorama light', plural: 'cyclorama lights', model: 'CYCL-108X4QY', photo: 'media/cyc.jpg',
       job: 'Washes the back wall of the stage with colour.',
       where: '4: stage row 3, at the back', colour: 'Any colour, and white', pages: 'Page of Fixture 3',
-      use: 'Colouring the back wall to set a mood, such as yellow for an assembly or blue for a performance.' }
+      use: 'Colouring the back wall to set a mood, such as yellow for an assembly or blue for a performance. When the screen is down, use them as back light: they light the wall around the screen without washing out the picture.' }
   };
 
   // Where each wall light is aimed. Left and right are as you face the stage.
   // AIM_OF lists wall lights 1 to 8. Change these to match the real hall once they are mapped.
   const AIMS = {
-    zone1: 'Stage, left end', zone2: 'Stage, centre left', zone3: 'Stage, centre right', zone4: 'Stage, right end',
+    zone1: 'Front of stage, left end', zone2: 'Front of stage, centre left', zone3: 'Front of stage, centre right', zone4: 'Front of stage, right end',
     stepsL: 'Steps, left', stepsC: 'Steps, centre', stepsR: 'Steps, right'
   };
   const AIM_OF = ['zone4', 'zone3', 'zone2', 'zone1', 'zone1', 'zone2', 'zone3', 'zone4'];

@@ -23,20 +23,44 @@ window.Hall = function (canvas, labelBox, onPick) {
   // Hall shell. Walls face inwards only, so they disappear when you look from outside.
   add(new T.PlaneGeometry(22, 15), mat('#4b4450'), 0, 0, 7.5, null, faint).rotation.x = -Math.PI / 2;
   [-1, 1].forEach(s => { add(new T.PlaneGeometry(15, 7.5), mat('#343c4e'), s * 11, 3.75, 7.5, null, null).rotation.y = -s * Math.PI / 2; });
-  add(box(14, 1, 7.4), mat('#6d5a48'), 0, .5, -3.7);
-  for (let i = 0; i < 4; i++) { const h = .22 * (4 - i); add(box(16, h, .4), mat('#5a4b40'), 0, h / 2, .2 + i * .4); }
+  // Stage, with a strip in front of the curtain (z 0 to 1.4), then wide steps down to the hall floor
+  add(box(14, 1, 8.8), mat('#6d5a48'), 0, .5, -3);
+  for (let i = 0; i < 6; i++) { const h = 1 - (i + 1) / 6; add(box(16 + i, h, .38), mat('#5a4b40'), 0, h / 2, 1.59 + i * .38); }
   add(new T.PlaneGeometry(14, 6.6), mat('#8b8f9c'), 0, 4.3, -7.4);
-  add(new T.PlaneGeometry(6, 2), mat('#a9adb8'), 0, 5.2, -7.37);
+  add(new T.PlaneGeometry(11, 1.5), mat('#284c44'), 0, 5.4, -7.37);
   [-1, 1].forEach(s => {
     add(new T.PlaneGeometry(4, 7.5), mat('#3d465a'), s * 9, 3.75, 0);
     add(new T.PlaneGeometry(1.4, 4.2), mat('#2f6a4c'), s * 9, 4.4, .05);
     for (let k = 0; k < 3; k++) add(box(.9, 5.8, .12), mat('#1c1f2b'), s * 6.5, 3.9, -.9 - k * 2.3, null, faint);
   });
   [-3.5, 0, 3.5].forEach(x => { // zone lines on the stage floor
-    scene.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 1.01, 0), new T.Vector3(x, 1.01, -7.4)]), faint));
+    scene.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 1.01, 1.4), new T.Vector3(x, 1.01, -7.4)]), faint));
   });
   const header = new T.LineSegments(new T.EdgesGeometry(box(14, .9, .1)), edge); header.position.y = 7.05; scene.add(header);
-  const rostrumMat = mat('#7a5a3c'); add(box(.8, 1.15, .6), rostrumMat, 5, 1.58, -1.1);
+  const rostrumMat = mat('#7a5a3c'); add(box(.8, 1.15, .6), rostrumMat, 5.3, 1.58, .75);
+
+  // Main curtain: two pleated halves that slide in from the sides, just behind the stage opening
+  const cg0 = new T.PlaneGeometry(7.2, 6, 72, 1), cp = cg0.attributes.position;
+  for (let i = 0; i < cp.count; i++) cp.setZ(i, .1 * Math.sin(cp.getX(i) * 9));
+  cg0.translate(3.6, 4, 0); cg0.computeVertexNormals();
+  const curtainMat = mat('#2b2238', { side: T.DoubleSide });
+  const halves = [-1, 1].map(s => { const m = new T.Mesh(cg0, curtainMat); m.position.set(s * 7.2, 0, -.15); scene.add(m); return m; });
+
+  // Projection screen, rolled down from a case between stage rows 1 and 2
+  const sc = document.createElement('canvas'); sc.width = 640; sc.height = 460;
+  const sx2 = sc.getContext('2d');
+  sx2.fillStyle = '#17336b'; sx2.fillRect(0, 0, 640, 460);
+  sx2.fillStyle = '#fff'; sx2.font = '600 54px Barlow, sans-serif'; sx2.fillText('Prize presentation', 48, 100);
+  [150, 210, 270].forEach((y, i) => { sx2.fillStyle = '#c9d6f5'; sx2.fillRect(48, y, 300 - i * 50, 22); });
+  sx2.fillStyle = '#f0b429'; sx2.beginPath(); sx2.arc(500, 260, 80, 0, 7); sx2.fill();
+  const sg = new T.PlaneGeometry(6.4, 4.6); sg.translate(0, -2.3, 0);
+  const screenG = new T.Group(); screenG.position.set(0, 6.25, -1.8); scene.add(screenG);
+  const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), side: T.DoubleSide }));
+  const washMat = new T.MeshBasicMaterial({ color: 0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide });
+  const wash = new T.Mesh(sg, washMat); wash.position.z = .01; screenG.add(slide, wash);
+  add(box(6.8, .22, .22), mat('#c9ccd3'), 0, 6.36, -1.8);
+  const CENTRE = ['r13', 'r14', 'r15', 'r16', 'r23', 'r24', 'r25', 'r26'];
+  const want = { curtain: 0, screen: 0 }, now = { curtain: 0, screen: 0 };
   [[-1, 11.6], [-3.4, 11.6], [-5.6, 9.6]].forEach(([z, w]) => add(box(w, .07, .07), mat('#7c879b'), 0, 6.75, z, null, null));
 
   // Soft round light texture
@@ -45,7 +69,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   gr.addColorStop(0, '#fff'); gr.addColorStop(.45, '#999'); gr.addColorStop(1, '#000');
   g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
   const tex = new T.CanvasTexture(tc);
-  const clip = [new T.Plane(new T.Vector3(1, 0, 0), 7.9), new T.Plane(new T.Vector3(-1, 0, 0), 7.9), new T.Plane(new T.Vector3(0, 0, -1), 0), new T.Plane(new T.Vector3(0, 0, 1), 7.4), new T.Plane(new T.Vector3(0, 1, 0), -1)];
+  const clip = [new T.Plane(new T.Vector3(1, 0, 0), 7.9), new T.Plane(new T.Vector3(-1, 0, 0), 7.9), new T.Plane(new T.Vector3(0, 0, -1), 1.4), new T.Plane(new T.Vector3(0, 0, 1), 7.4), new T.Plane(new T.Vector3(0, 1, 0), -1)];
   const glow = o => new T.MeshBasicMaterial(Object.assign({ color: 0, transparent: true, blending: T.AdditiveBlending, depthWrite: false }, o));
   const GAIN = { panel: [.34, .045], par: [.8, .16], spot: [.42, .1], cyc: [.75, .05] }; // floor pool, beam
 
@@ -56,11 +80,11 @@ window.Hall = function (canvas, labelBox, onPick) {
       const side = f.n <= 4 ? -1 : 1, k = (f.n - 1) % 4;
       p = [side * 10.6, 6.9 - k * 1.15, 6]; r = 2.3; // one column per wall
       const sx = { stepsL: -5, stepsC: 0, stepsR: 5 }[f.aim];
-      t = sx === undefined ? [-5.25 + (f.aim[4] - 1) * 3.5, 1, -2.6] : [sx, .55, .8];
+      t = sx === undefined ? [-5.25 + (f.aim[4] - 1) * 3.5, 1, .7] : [sx, .5, 2.55];
     } else if (f.type === 'cyc') { p = [-4.2 + (f.n - 1) * 2.8, 6.4, -5.6]; t = [p[0], 3.6, -7.4]; r = 2.9; }
     else {
       const z = f.page === 1 ? -1 : -3.4;
-      p = [X(f.n), 6.35, z]; t = f.id === 'r18' ? [5, 1, -1.1] : [X(f.n) * .85, 1, z - .7]; r = f.type === 'par' ? 1.7 : 2.3;
+      p = [X(f.n), 6.35, z]; t = f.id === 'r18' ? [5.3, 1, .75] : [X(f.n) * .85, 1, z - .7]; r = f.type === 'par' ? 1.7 : 2.3;
     }
     const P = new T.Vector3(...p), A = new T.Vector3(...t), g = new T.Group(); g.position.copy(P); scene.add(g); g.lookAt(A);
     const body = mat('#3a4354'), lens = new T.MeshBasicMaterial({ color: '#59647a' });
@@ -82,7 +106,7 @@ window.Hall = function (canvas, labelBox, onPick) {
     if (f.type === 'cyc') { pm.position.set(p[0], 3.9, -7.33); pm.scale.y = 1.25; }
     else if (t[1] < 1) { // on the steps: lie along the slope, drawn over the step edges
       pool.clippingPlanes = [clip[0], clip[1]]; pool.depthTest = false;
-      pm.rotation.x = -Math.PI / 2 + .5; pm.position.set(t[0], .6, t[2]); pm.scale.set(1.2, .5, 1);
+      pm.rotation.x = -Math.PI / 2 + .41; pm.position.set(t[0], .55, t[2]); pm.scale.set(1.2, .5, 1);
     } else { pm.rotation.x = -Math.PI / 2; pm.position.set(t[0], 1.02 + hits.length * .0008, t[2]); if (f.type === 'spot') pm.scale.y = 1.25; }
     scene.add(pm);
 
@@ -94,7 +118,7 @@ window.Hall = function (canvas, labelBox, onPick) {
     units[f.id] = { lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
   });
 
-  const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5, 2.3, -1.1]]
+  const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
     .map(([s, ...p]) => { const e = document.createElement('span'); e.textContent = s; labelBox.append(e); return { e, w: e.offsetWidth / 2 + 6, p: new T.Vector3(...p) }; });
 
   const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3] };
@@ -127,6 +151,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   return {
     view(n) { view = n; moved = false; fit(); },
     zoom(k) { moved = true; cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target); ctl.update(); dirty = true; },
+    stage(o) { want.curtain = o.curtain ? 1 : 0; want.screen = o.screen ? 1 : 0; },
     select(id) { for (const k in units) units[k].ring.visible = k === id; dirty = true; },
     frame(out, changed) { // out: { id: [r, g, b] }, already scaled by brightness
       if (changed) {
@@ -140,8 +165,18 @@ window.Hall = function (canvas, labelBox, onPick) {
         avg.multiplyScalar(1 / FIX.length);
         const a = Math.max(avg.r, avg.g, avg.b);
         hemi.color.copy(white).lerp(avg.clone().multiplyScalar(1 / (a || 1)), a * .5); hemi.intensity = .6 + a * .5;
-        rostrumMat.emissive.copy(units.r18.col).multiplyScalar(.45); dirty = true;
+        rostrumMat.emissive.copy(units.r18.col).multiplyScalar(.45);
+        const sp = new T.Color(); for (let i = 1; i <= 8; i++) sp.add(units['s' + i].col);
+        curtainMat.emissive.copy(sp).multiplyScalar(.06);
+        const w = Math.max(...CENTRE.map(k => Math.max(out[k][0], out[k][1], out[k][2])));
+        washMat.color.setScalar(w * .85); dirty = true;
       }
+      for (const k in want) { // curtain and screen move over about a second
+        const d = want[k] - now[k]; if (!d) continue;
+        now[k] = Math.abs(d) < .005 ? want[k] : now[k] + d * .08; dirty = true;
+      }
+      halves.forEach((m, i) => { m.scale.x = (i ? -1 : 1) * (.13 + .87 * now.curtain); });
+      screenG.scale.y = Math.max(.001, now.screen); screenG.visible = now.screen > .002;
       if (!dirty) return;
       dirty = false; renderer.render(scene, cam);
       tags.forEach(t => {

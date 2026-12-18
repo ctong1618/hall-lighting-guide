@@ -1,7 +1,7 @@
 (function () {
   const { AIMS, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18' };
+  const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18', curtain: false, screen: false };
   let step = 0, done = STEPS.map(() => false), good = '', held = false, msg = '', hall = null;
   const bank = () => S.page && S.bank ? S.page + S.bank : null;
   const sceneAt = i => SCENES.find(s => s.bank === bank() && s.f === i + 1);
@@ -83,6 +83,9 @@
   const vid = (poster, src, label) => `<video controls loop muted playsinline preload="none" poster="${poster}" src="${src}" aria-label="${label}"></video>`;
   $('#p-hall').innerHTML =
     fig(vid('media/stage.jpg', 'media/stage.mp4', 'Coloured lights on the stage'), 'The stage with colours running', 'PAR lights colour the floor. Cyclorama lights colour the back wall.') +
+    fig('<img src="media/screen.jpg" alt="The stage with the screen down and the back wall lit purple">', 'Screen down, back wall lit', 'The centre lights of rows 1 and 2 are off, so the picture stays clear. Row 3 lights the back wall around the screen.') +
+    fig('<img src="media/screenside.jpg" alt="The screen seen from the side of the stage, with a row of lights above">', 'The screen from the side of the stage', 'The screen hangs in the middle of the stage, under the rows of lights.') +
+    fig('<img src="media/rig2.jpg" alt="Looking up at stage rows 1 and 2 next to the screen">', 'Rows 1 and 2 beside the screen', 'You can see how close the lights are to the screen.') +
     fig('<img src="media/rig.jpg" alt="Looking up at two rows of lights above the stage">', 'Stage rows 1 and 2, from below', 'Each row has 6 square panels and 2 round PAR lights. The PARs are lit in this photo.') +
     fig('<img src="media/console.jpg" alt="Labelled photo of the lighting console">', 'The console', 'This guide shows only the part you need for scenes: the page buttons and the bottom row of faders.') +
     fig(vid('media/touchpanel.jpg', 'media/touchpanel.mp4', 'Wall touch panel changing between scenes'), 'Wall touch panel', 'It has All On, All Off and Scenes 1 to 8. <span class="flag">To confirm: the manual does not explain this panel.</span>') +
@@ -128,6 +131,20 @@
   [1, 2, 3].forEach(n => { $('#p' + n).onclick = () => choose({ page: n }); });
   ['A', 'B'].forEach(b => { $('#b' + b).onclick = () => choose({ bank: b }); });
   $('#dbo').onclick = () => { S.dbo = !S.dbo; update(); };
+
+  /* ---------- curtain and screen (not on the lighting console) ---------- */
+  const CENTRE = ['r13', 'r14', 'r15', 'r16', 'r23', 'r24', 'r25', 'r26'];
+  $('#curtain').onclick = () => { S.curtain = !S.curtain; update(); };
+  $('#screen').onclick = () => { S.screen = !S.screen; update(); };
+  function stage(out) {
+    $('#curtain').textContent = S.curtain ? 'Open curtain' : 'Close curtain'; $('#curtain').setAttribute('aria-pressed', S.curtain);
+    $('#screen').textContent = S.screen ? 'Raise screen' : 'Lower screen'; $('#screen').setAttribute('aria-pressed', S.screen);
+    if (hall) hall.stage(S);
+    const lit = id => out[id] && Math.max(...out[id]) > .08;
+    const w = S.screen && !S.curtain && CENTRE.some(lit) ? 'The screen is washed out. Turn off the centre of rows 1 and 2 (lights 3 to 6), and use row 3 as back light.'
+      : S.curtain && FIX.some(f => f.type !== 'spot' && f.id !== 'r18' && lit(f.id)) ? 'The curtain is closed, so the stage lights are hidden. Only the wall spotlights reach the front of the stage.' : '';
+    if ($('#warn').textContent !== w) { $('#warn').textContent = w; $('#warn').hidden = !w; }
+  }
 
   /* ---------- lesson ---------- */
   $('#steps').innerHTML = STEPS.map((s, i) => `<li><button data-i="${i}"><small></small>${s.title}</button></li>`).join('');
@@ -199,7 +216,7 @@
   $$('[data-cam]').forEach(b => { b.onclick = () => hall.view(b.dataset.cam); });
   $$('[data-zoom]').forEach(b => { b.onclick = () => hall.zoom(+b.dataset.zoom); });
   const dots = {}; $$('.dot').forEach(d => { dots[d.dataset.id] = d; });
-  let last = 0;
+  let last = 0, lastStage = 0;
   function loop(t) {
     const want = wanted(t), k = calm ? 1 : 1 - Math.exp(-(t - last) / 70); last = t; let changed = false;
     for (const id in cur) {
@@ -207,6 +224,7 @@
       for (let i = 0; i < 3; i++) { const d = w[i] - c[i]; if (d) { c[i] = Math.abs(d) < .004 ? w[i] : c[i] + d * k; hit = true; } }
       if (hit) { changed = true; dots[id].style.background = `rgb(${c.map((x, i) => Math.round([35, 44, 60][i] + x * [220, 211, 195][i]))})`; }
     }
+    if (changed || t - lastStage > 250) { stage(want); lastStage = t; }
     if (hall) hall.frame(cur, changed);
     requestAnimationFrame(loop);
   }

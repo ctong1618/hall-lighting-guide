@@ -39,14 +39,20 @@ window.Hall = function (canvas, labelBox, onPick) {
   const header = new T.LineSegments(new T.EdgesGeometry(box(14, .9, .1)), edge); header.position.y = 7.05; scene.add(header);
   // Things that light up when a beam reaches them: the rostrum, and the panel discussion table
   const props = [];
-  const prop = (geo, colr, x, y, z, parent) => { const m = mat(colr); props.push({ m, p: new T.Vector3(x, 0, z) }); return add(geo, m, x, y, z, parent); };
+  const prop = (geo, colr, x, y, z, parent, wx = x, wz = z) => { const m = mat(colr); props.push({ m, p: new T.Vector3(wx, 0, wz) }); return add(geo, m, x, y, z, parent); };
   prop(box(.8, 1.15, .6), '#7a5a3c', 5.3, 1.58, .75);
   const panelG = new T.Group(); panelG.visible = false; scene.add(panelG);
-  prop(box(3.6, .75, .7), '#1f3a6b', 0, 1.38, -2.3, panelG);
-  [-1.3, -.45, .45, 1.3].forEach(x => {
-    prop(box(.45, .5, .45), '#3a3f4a', x, 1.25, -2.95, panelG);
-    prop(new T.CylinderGeometry(.17, .2, .62, 12), '#8d8378', x, 1.8, -2.95, panelG);
-    prop(new T.SphereGeometry(.13, 14, 10), '#b89a80', x, 2.25, -2.95, panelG);
+  // Informal panel: 4 armchairs in a shallow arc round a low coffee table, near the front of the stage
+  prop(new T.CylinderGeometry(.42, .42, .06, 24), '#7a5a3c', 0, 1.42, -.65, panelG);
+  prop(new T.CylinderGeometry(.08, .12, .36, 10), '#5a4330', 0, 1.2, -.65, panelG);
+  [[-2.3, -1.05, .55], [-.8, -1.4, .18], [.8, -1.4, -.18], [2.3, -1.05, -.55]].forEach(([x, z, turn]) => {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = turn; panelG.add(g);
+    const part = (geo, colr, px, py, pz) => prop(geo, colr, px, py, pz, g, x, z);
+    part(box(.9, .4, .8), '#4f6f73', 0, 1.2, 0);                       // seat
+    part(box(.9, .55, .2), '#4f6f73', 0, 1.6, -.32);                   // back
+    [-1, 1].forEach(sd => part(box(.16, .26, .8), '#45625f', sd * .45, 1.53, 0)); // arms
+    part(new T.CylinderGeometry(.16, .19, .58, 12), '#8d8378', 0, 1.68, -.05); // speaker
+    part(new T.SphereGeometry(.13, 14, 10), '#b89a80', 0, 2.12, -.05);
   });
 
   // Main curtain: two pleated halves that slide in from the sides, just behind the stage opening
@@ -64,7 +70,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   sx2.fillStyle = '#fff'; sx2.font = '600 58px Barlow, sans-serif'; sx2.fillText('Prize presentation', 48, 96);
   [150, 210, 270].forEach((y, i) => { sx2.fillStyle = '#c9d6f5'; sx2.fillRect(48, y, 300 - i * 50, 22); });
   sx2.fillStyle = '#f0b429'; sx2.beginPath(); sx2.arc(500, 260, 80, 0, 7); sx2.fill();
-  const sg = new T.PlaneGeometry(6.4, 4.95); sg.translate(0, -2.475, 0); // fully down, the bottom is 0.3 m above the stage
+  const sg = new T.PlaneGeometry(6.4, 5.15); sg.translate(0, -2.575, 0); // fully down, the bottom is 0.1 m above the stage
   const screenG = new T.Group(); screenG.position.set(0, 6.25, -4.5); scene.add(screenG);
   const stex = new T.CanvasTexture(sc); // only the part of the picture that has rolled down shows
   const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: stex, side: T.DoubleSide }));
@@ -179,7 +185,7 @@ window.Hall = function (canvas, labelBox, onPick) {
         hemi.color.copy(white).lerp(avg.clone().multiplyScalar(1 / (a || 1)), a * .5); hemi.intensity = .6 + a * .5;
         props.forEach(o => {
           o.m.emissive.setRGB(0, 0, 0);
-          for (const k in units) { const u = units[k], d = Math.hypot(o.p.x - u.tgt.x, o.p.z - u.tgt.z); if (d < u.r) o.m.emissive.add(u.col.clone().multiplyScalar(.4 * (1 - d / u.r))); }
+          for (const k in units) { const u = units[k], d = Math.hypot(o.p.x - u.tgt.x, o.p.z - u.tgt.z); if (d < u.r) o.m.emissive.add(u.col.clone().multiplyScalar(.22 * (1 - d / u.r))); }
         });
         const sp = new T.Color(); for (let i = 1; i <= 8; i++) sp.add(units['s' + i].col);
         curtainMat.emissive.copy(sp).multiplyScalar(.06);

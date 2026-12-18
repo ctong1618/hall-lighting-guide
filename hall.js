@@ -37,7 +37,17 @@ window.Hall = function (canvas, labelBox, onPick) {
     scene.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 1.01, 1.4), new T.Vector3(x, 1.01, -7.4)]), faint));
   });
   const header = new T.LineSegments(new T.EdgesGeometry(box(14, .9, .1)), edge); header.position.y = 7.05; scene.add(header);
-  const rostrumMat = mat('#7a5a3c'); add(box(.8, 1.15, .6), rostrumMat, 5.3, 1.58, .75);
+  // Things that light up when a beam reaches them: the rostrum, and the panel discussion table
+  const props = [];
+  const prop = (geo, colr, x, y, z, parent) => { const m = mat(colr); props.push({ m, p: new T.Vector3(x, 0, z) }); return add(geo, m, x, y, z, parent); };
+  prop(box(.8, 1.15, .6), '#7a5a3c', 5.3, 1.58, .75);
+  const panelG = new T.Group(); panelG.visible = false; scene.add(panelG);
+  prop(box(3.6, .75, .7), '#1f3a6b', 0, 1.38, -2.3, panelG);
+  [-1.3, -.45, .45, 1.3].forEach(x => {
+    prop(box(.45, .5, .45), '#3a3f4a', x, 1.25, -2.95, panelG);
+    prop(new T.CylinderGeometry(.17, .2, .62, 12), '#8d8378', x, 1.8, -2.95, panelG);
+    prop(new T.SphereGeometry(.13, 14, 10), '#b89a80', x, 2.25, -2.95, panelG);
+  });
 
   // Main curtain: two pleated halves that slide in from the sides, just behind the stage opening
   const cg0 = new T.PlaneGeometry(7.2, 6, 72, 1), cp = cg0.attributes.position;
@@ -50,17 +60,19 @@ window.Hall = function (canvas, labelBox, onPick) {
   const sc = document.createElement('canvas'); sc.width = 640; sc.height = 460;
   const sx2 = sc.getContext('2d');
   sx2.fillStyle = '#17336b'; sx2.fillRect(0, 0, 640, 460);
-  sx2.fillStyle = '#fff'; sx2.font = '600 54px Barlow, sans-serif'; sx2.fillText('Prize presentation', 48, 100);
+  sx2.fillStyle = '#0e2350'; sx2.fillRect(0, 0, 640, 153);
+  sx2.fillStyle = '#fff'; sx2.font = '600 58px Barlow, sans-serif'; sx2.fillText('Prize presentation', 48, 96);
   [150, 210, 270].forEach((y, i) => { sx2.fillStyle = '#c9d6f5'; sx2.fillRect(48, y, 300 - i * 50, 22); });
   sx2.fillStyle = '#f0b429'; sx2.beginPath(); sx2.arc(500, 260, 80, 0, 7); sx2.fill();
   const sg = new T.PlaneGeometry(6.4, 4.6); sg.translate(0, -2.3, 0);
   const screenG = new T.Group(); screenG.position.set(0, 6.25, -4.5); scene.add(screenG);
-  const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), side: T.DoubleSide }));
+  const stex = new T.CanvasTexture(sc); // only the part of the picture that has rolled down shows
+  const slide = new T.Mesh(sg, new T.MeshBasicMaterial({ map: stex, side: T.DoubleSide }));
   const washMat = new T.MeshBasicMaterial({ color: 0, blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide });
   const wash = new T.Mesh(sg, washMat); wash.position.z = .01; screenG.add(slide, wash);
   add(box(6.8, .22, .22), mat('#c9ccd3'), 0, 6.36, -4.5);
   const CENTRE = ['r13', 'r14', 'r15', 'r16', 'r23', 'r24', 'r25', 'r26'];
-  const want = { curtain: 0, screen: 0 }, now = { curtain: 0, screen: 0 };
+  const want = { curtain: 0, screen: 0 }, now = { curtain: 0, screen: 0 }; let washOn = 0;
   [[-1, 11.6], [-3.4, 11.6], [-5.6, 9.6]].forEach(([z, w]) => add(box(w, .07, .07), mat('#7c879b'), 0, 6.75, z, null, null));
 
   // Soft round light texture
@@ -115,7 +127,7 @@ window.Hall = function (canvas, labelBox, onPick) {
     cg.setAttribute('color', new T.BufferAttribute(col, 3));
     const beam = glow({ vertexColors: true, side: T.DoubleSide }), bm = new T.Mesh(cg, beam);
     bm.position.copy(P).lerp(A, .5); bm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), P.clone().sub(A).normalize()); scene.add(bm);
-    units[f.id] = { lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
+    units[f.id] = { tgt: new T.Vector3(t[0], 0, t[2]), r, lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
   });
 
   const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
@@ -151,7 +163,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   return {
     view(n) { view = n; moved = false; fit(); },
     zoom(k) { moved = true; cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target); ctl.update(); dirty = true; },
-    stage(o) { want.curtain = o.curtain ? 1 : 0; want.screen = o.screen ? 1 : 0; },
+    stage(o) { want.curtain = o.curtain ? 1 : 0; want.screen = { up: 0, third: 1 / 3, full: 1 }[o.screen]; panelG.visible = o.panel; dirty = true; },
     select(id) { for (const k in units) units[k].ring.visible = k === id; dirty = true; },
     frame(out, changed) { // out: { id: [r, g, b] }, already scaled by brightness
       if (changed) {
@@ -165,11 +177,14 @@ window.Hall = function (canvas, labelBox, onPick) {
         avg.multiplyScalar(1 / FIX.length);
         const a = Math.max(avg.r, avg.g, avg.b);
         hemi.color.copy(white).lerp(avg.clone().multiplyScalar(1 / (a || 1)), a * .5); hemi.intensity = .6 + a * .5;
-        rostrumMat.emissive.copy(units.r18.col).multiplyScalar(.45);
+        props.forEach(o => {
+          o.m.emissive.setRGB(0, 0, 0);
+          for (const k in units) { const u = units[k], d = Math.hypot(o.p.x - u.tgt.x, o.p.z - u.tgt.z); if (d < u.r) o.m.emissive.add(u.col.clone().multiplyScalar(.4 * (1 - d / u.r))); }
+        });
         const sp = new T.Color(); for (let i = 1; i <= 8; i++) sp.add(units['s' + i].col);
         curtainMat.emissive.copy(sp).multiplyScalar(.06);
         const w = Math.max(...CENTRE.map(k => Math.max(out[k][0], out[k][1], out[k][2])));
-        washMat.color.setScalar(w * .85); dirty = true;
+        washMat.color.setScalar(w * .85); washOn = w; dirty = true;
       }
       for (const k in want) { // curtain and screen move over about a second
         const d = want[k] - now[k]; if (!d) continue;
@@ -177,6 +192,8 @@ window.Hall = function (canvas, labelBox, onPick) {
       }
       halves.forEach((m, i) => { m.scale.x = (i ? -1 : 1) * (.13 + .87 * now.curtain); });
       screenG.scale.y = Math.max(.001, now.screen); screenG.visible = now.screen > .002;
+      stex.repeat.y = Math.max(.001, now.screen); stex.offset.y = 1 - stex.repeat.y;
+      washMat.color.setScalar(now.screen > .95 ? washOn * .85 : 0); // the lights wash out the full screen
       if (!dirty) return;
       dirty = false; renderer.render(scene, cam);
       tags.forEach(t => {

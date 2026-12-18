@@ -1,7 +1,7 @@
 (function () {
   const { AIMS, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18', curtain: false, screen: false };
+  const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18', curtain: false, screen: 'up', panel: false };
   let step = 0, done = STEPS.map(() => false), good = '', held = false, msg = '', hall = null;
   const bank = () => S.page && S.bank ? S.page + S.bank : null;
   const sceneAt = i => SCENES.find(s => s.bank === bank() && s.f === i + 1);
@@ -135,13 +135,14 @@
   /* ---------- curtain and screen (not on the lighting console) ---------- */
   const CENTRE = ['r13', 'r14', 'r15', 'r16', 'r23', 'r24', 'r25', 'r26'];
   $('#curtain').onclick = () => { S.curtain = !S.curtain; update(); };
-  $('#screen').onclick = () => { S.screen = !S.screen; update(); };
+  $('#screen').onchange = e => { S.screen = e.target.value; update(); };
+  $('#panel').onclick = () => { S.panel = !S.panel; update(); };
   function stage(out) {
     $('#curtain').textContent = S.curtain ? 'Open curtain' : 'Close curtain'; $('#curtain').setAttribute('aria-pressed', S.curtain);
-    $('#screen').textContent = S.screen ? 'Raise screen' : 'Lower screen'; $('#screen').setAttribute('aria-pressed', S.screen);
+    $('#panel').setAttribute('aria-pressed', S.panel);
     if (hall) hall.stage(S);
     const lit = id => out[id] && Math.max(...out[id]) > .08;
-    const w = S.screen && !S.curtain && CENTRE.some(lit) ? 'The screen is washed out. Turn off the centre of rows 1 and 2 (lights 3 to 6), and use row 3 as back light.'
+    const w = S.screen === 'full' && !S.curtain && CENTRE.some(lit) ? 'The screen is washed out. Turn off the centre of rows 1 and 2 (lights 3 to 6), and use row 3 as back light.'
       : S.curtain && FIX.some(f => f.type !== 'spot' && f.id !== 'r18' && lit(f.id)) ? 'The curtain is closed, so the stage lights are hidden. Only the wall spotlights reach the front of the stage.' : '';
     if ($('#warn').textContent !== w) { $('#warn').textContent = w; $('#warn').hidden = !w; }
   }

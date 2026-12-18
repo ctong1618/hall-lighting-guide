@@ -160,7 +160,8 @@ footer{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:1
   .stagebtns button,.stagebtns select{height:40px;padding:0 6px;flex:1 1 0;min-width:0;font-size:13px}
   #now{top:56px}
   #warn{bottom:58px;font-size:14px}
-  .tools button{height:40px;min-width:40px}
+  .tools button{height:40px;min-width:40px;padding:0 8px;font-size:13px}
+  .tools [data-zoom]{display:none}
   .dot{width:33px}.dot.par{width:33px}
 }
 @media(prefers-reduced-motion:reduce){

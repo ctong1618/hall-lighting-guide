@@ -220,7 +220,10 @@
   const HINT = 'Drag to turn. Tap a light to see what it is.';
   $$('[data-cam]').forEach(b => { b.onclick = () => {
     hall.view(b.dataset.cam);
-    $('.hint').textContent = b.dataset.cam === 'stage' ? 'What a presenter sees from the front of the stage. Drag to look around. Left and right are as the audience sees them, so the left wall is on your right.' : HINT;
+    $('.hint').textContent = {
+      stage: 'What a presenter sees from the front of the stage. Drag to look around. Left and right are as the audience sees them, so the left wall is on your right.',
+      booth: 'What you see from the control room at the back of the hall, where the lighting console is. Drag to look around.'
+    }[b.dataset.cam] || HINT;
   }; });
   $$('[data-zoom]').forEach(b => { b.onclick = () => hall.zoom(+b.dataset.zoom); });
   const dots = {}; $$('.dot').forEach(d => { dots[d.dataset.id] = d; });

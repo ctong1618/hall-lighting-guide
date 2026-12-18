@@ -147,17 +147,17 @@ window.Hall = function (canvas, labelBox, onPick) {
     units[f.id] = { glare, pos: P, fwd: A.clone().sub(P).normalize(), tgt: new T.Vector3(t[0], 0, t[2]), r, lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
   });
 
-  const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
+  const tags = [['Control room, lighting console', 0, 7.1, 25.8], ['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
     .map(([s, ...p]) => { const e = document.createElement('span'); e.textContent = s; labelBox.append(e); return { e, w: e.offsetWidth / 2 + 6, p: new T.Vector3(...p) }; });
 
-  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3], stage: [0, 2.6, .8, 0, 2.55, 1.3] };
+  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3], stage: [0, 2.6, .8, 0, 2.55, 1.3], booth: [0, 5.6, 25.7, 0, 5.54, 25.2] };
   let dirty = true, W = 0, H = 0, view = 'corner', moved = false;
   function fit() { // keep the whole hall in frame on narrow screens
-    const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), eye = view === 'stage', k = eye ? 1 : Math.max(1, 1.5 / cam.aspect);
+    const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), eye = view === 'stage' || view === 'booth', k = eye ? 1 : Math.max(1, 1.5 / cam.aspect);
     // From the stage: stand at a presenter's eye height and look around, rather than circle the hall
     ctl.maxDistance = 50 * k; ctl.minDistance = eye ? .1 : 8; ctl.enableZoom = !eye; ctl.rotateSpeed = eye ? -.4 : 1;
-    cam.fov = eye ? 78 : 38; cam.updateProjectionMatrix();
-    for (const id in units) units[id].bm.material.visible = !eye; // no haze when standing in the beams
+    cam.fov = view === 'stage' ? 78 : view === 'booth' ? 44 : 38; cam.updateProjectionMatrix();
+    for (const id in units) units[id].bm.material.visible = view !== 'stage'; // no haze when standing in the beams
     cam.position.set(c[0], c[1], c[2]).sub(t).multiplyScalar(k).add(t); ctl.target.copy(t); ctl.update(); dirty = true;
   }
   ctl.addEventListener('change', () => { dirty = true; });
@@ -223,7 +223,7 @@ window.Hall = function (canvas, labelBox, onPick) {
       }
       renderer.render(scene, cam);
       tags.forEach(t => {
-        v.copy(t.p).project(cam); t.e.hidden = v.z > 1; // behind the camera
+        v.copy(t.p).project(cam); t.e.hidden = v.z > 1 || (t.p.z > 25 && (cam.position.z > 25.5 || view === 'booth')); // behind the camera, or the control room seen from behind or inside
         t.e.style.transform = `translate(${Math.min(W - t.w, Math.max(t.w, (v.x + 1) / 2 * W))}px,${(1 - v.y) / 2 * H}px) translate(-50%,calc(-100% - 12px))`;
       });
     }

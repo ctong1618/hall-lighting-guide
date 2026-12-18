@@ -93,6 +93,14 @@ nav :focus-visible{outline-offset:-3px}
 .panel .warn{color:var(--red);font-weight:500}
 
 /* lights */
+.sec{font-size:19px;margin:6px 0 2px}
+.sec+p{font-size:15px;color:var(--soft);margin-bottom:10px}
+.type{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 14px;padding:12px 0;border-bottom:1px solid #d5dbe2}
+.type:last-of-type{border:0;margin-bottom:14px}
+.type img{width:84px;height:76px;object-fit:contain;background:#fff;border-radius:6px;padding:3px}
+.type h4{font-size:17px;font-weight:600}
+.type p{font-size:15px}
+.type dl{margin:8px 0 10px;font-size:14px}
 .plan{background:var(--hall);color:#b9c4d6;border-radius:8px;padding:12px;font-size:13px;display:grid;gap:8px}
 .plan .r{display:flex;justify-content:center;gap:5px}
 .plan .walls{display:flex;justify-content:space-between}

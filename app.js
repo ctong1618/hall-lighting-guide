@@ -1,5 +1,5 @@
 (function () {
-  const { ZONES, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const { AIMS, TYPES, FIX, SCENES, STEPS } = GUIDE, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = { masters: [0, 0, 0], faders: Array(10).fill(0), page: null, bank: null, dbo: false, solo: null, pick: 'r18' };
   let step = 0, done = STEPS.map(() => false), good = '', held = false, msg = '', hall = null;
@@ -51,20 +51,32 @@
 
   const dot = f => `<button class="dot ${f.type}" data-id="${f.id}" aria-label="${f.row}, light ${f.n}, ${TYPES[f.type].name}">${f.n}</button>`;
   const row = r => `<div class="r">${FIX.filter(f => f.row === r).map(dot).join('')}</div>`;
-  $('#p-lights').innerHTML = `<div class="plan"><p>Back of stage</p>${row('Stage row 3')}${row('Stage row 2')}${row('Stage row 1')}<p>Front of stage</p><div class="walls">${row('Left wall')}${row('Right wall')}</div></div><div id="info"></div>`;
+  const count = t => FIX.filter(f => f.type === t).length;
+  const typeCard = ([k, t]) => `<div class="type"><img src="${t.photo}" alt=""><div><h4>${t.name}</h4><p>${t.use}</p>
+    <dl><dt>How many</dt><dd>${t.where}</dd><dt>Colours</dt><dd>${t.colour}</dd><dt>On the console</dt><dd>${t.pages}</dd></dl>
+    <button class="btn" data-type="${k}">Show all ${count(k)} in the hall</button></div></div>`;
+  $('#p-lights').innerHTML = `<h2 class="sec">Types of light</h2><p>The hall has 28 lights of 4 types. Each type does a different job.</p>
+    ${Object.entries(TYPES).map(typeCard).join('')}
+    <h2 class="sec">Find a light</h2><p>Tap a light on this plan, or in the 3D hall, to see what it is and how to switch it on.</p><div class="plan"><p>Back of stage</p>${row('Stage row 3')}${row('Stage row 2')}${row('Stage row 1')}<p>Front of stage</p><div class="walls">${row('Left wall')}${row('Right wall')}</div></div><div id="info"></div>`;
   function drawInfo() {
     const f = FIX.find(x => x.id === S.pick), t = TYPES[f.type];
     $('#info').innerHTML = `<div class="info"><img src="${t.photo}" alt="${t.name}"><div><h2>${f.row}, light ${f.n}</h2><p>${t.name}. ${t.job} ${f.note || ''}</p></div></div>
-      <dl>${f.zone ? `<dt>Position</dt><dd>${f.row}, ${f.place}</dd><dt>Stage zone</dt><dd>Zone ${f.zone} of ${ZONES.length}, ${ZONES[f.zone - 1]}</dd>` : ''}<dt>On the console</dt><dd>Page of Fixture ${f.page}, fader ${f.n} or button ${f.n}</dd><dt>DMX address</dt><dd>${f.dmx[0]} to ${f.dmx[1]}</dd><dt>Model</dt><dd>ABtUS ${t.model}</dd></dl>
-      ${f.check ? `<p class="flag">To confirm: ${f.check}</p>` : ''}<button class="btn fill" id="solo">${S.solo === f.id ? 'Turn it off' : 'Find it in the hall'}</button>`;
+      <dl>${f.aim ? `<dt>Position</dt><dd>${f.row}, ${f.place}</dd><dt>Aimed at</dt><dd>${AIMS[f.aim]}</dd>` : ''}<dt>On the console</dt><dd>Page of Fixture ${f.page}, fader ${f.n} or button ${f.n}</dd><dt>DMX address</dt><dd>${f.dmx[0]} to ${f.dmx[1]}</dd><dt>Model</dt><dd>ABtUS ${t.model}</dd></dl>
+      ${f.check ? `<p class="flag">To confirm: ${f.check}</p>` : ''}<button class="btn fill" id="solo">${soloIs([f.id]) ? 'Turn it off' : 'Find it in the hall'}</button>`;
     $$('.dot').forEach(d => d.setAttribute('aria-pressed', d.dataset.id === S.pick));
     if (hall) hall.select(S.pick);
   }
+  const soloIs = ids => !!S.solo && S.solo.join() === ids.join();
   function pick(id) { S.pick = id; S.solo = null; update(); drawInfo(); }
   $('#p-lights').addEventListener('click', e => {
     const d = e.target.closest('.dot');
     if (d) pick(d.dataset.id);
-    if (e.target.id === 'solo') { S.solo = S.solo === S.pick ? null : S.pick; update(); drawInfo(); $('#solo').focus(); }
+    if (e.target.id === 'solo') { S.solo = soloIs([S.pick]) ? null : [S.pick]; update(); drawInfo(); $('#solo').focus(); }
+    const ty = e.target.dataset.type;
+    if (ty) {
+      const ids = FIX.filter(f => f.type === ty).map(f => f.id); S.solo = soloIs(ids) ? null : ids; update();
+      $$('[data-type]').forEach(b => { b.textContent = (soloIs(FIX.filter(f => f.type === b.dataset.type).map(f => f.id)) ? 'Turn them off' : `Show all ${count(b.dataset.type)} in the hall`); });
+    }
   });
 
   const fig = (m, t, c) => `<figure>${m}<figcaption><b>${t}</b>${c}</figcaption></figure>`;
@@ -158,8 +170,8 @@
     $('#msg').hidden = !msg; $('#msg').textContent = msg;
     const mine = SCENES.filter(s => s.bank === b);
     $('#list').innerHTML = !b ? '' : mine.length ? mine.map(s => `<li class="${S.faders[s.f - 1] > 0 ? 'on' : ''}"><b>Fader ${s.f}</b>${s.name}</li>`).join('') : '<li>This page is empty in the manual.</li>';
-    const f = S.solo && FIX.find(x => x.id === S.solo);
-    $('#now').innerHTML = f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
+    const f = S.solo && FIX.find(x => x.id === S.solo[0]), many = S.solo && S.solo.length > 1;
+    $('#now').innerHTML = many ? `All ${S.solo.length} ${TYPES[f.type].plural}<small>${TYPES[f.type].where}</small>` : f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
       : on.length && !why ? `${on.map(x => x.s.name).join(' + ')}<small>Page ${b[0]}, ${b[1]}, fader ${on.map(x => x.s.f).join(' + ')}</small>` : (why || 'All lights off');
     lesson();
   }
@@ -169,7 +181,7 @@
   const hue = h => [0, 4, 2].map(o => Math.min(1, Math.max(0, Math.abs(((h * 6 + o) % 6) - 3) - 1)));
   const cur = {}; FIX.forEach(f => { cur[f.id] = [0, 0, 0]; });
   function wanted(t) {
-    if (S.solo) return { [S.solo]: [1, 1, 1] };
+    if (S.solo) return Object.fromEntries(S.solo.map(id => [id, [1, 1, 1]]));
     const out = {}, lv = {}, m = S.dbo ? 0 : S.masters[0] * S.masters[2];
     active().forEach(({ v, s }) => s.looks.forEach(l => l.ids.forEach((id, i) => {
       const k = v * m; if (k <= (lv[id] || 0)) return; lv[id] = k;

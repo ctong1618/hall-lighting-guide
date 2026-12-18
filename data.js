@@ -4,22 +4,38 @@
   const W = '#ffd08a', C = '#dbe9ff', Y = '#ffc21a', R = '#ff2b2b', G = '#22e05a', B = '#2a5bff', M = '#d02bff', WC = '#ffe6c4';
 
   const TYPES = {
-    spot:  { name: 'LED zoom spotlight', model: 'SL-350DUAL2/N, 350 W', photo: 'media/spot.jpg', job: 'Lights people in one zone of the stage, from the side wall of the hall.' },
-    panel: { name: 'LED panel light', model: 'PL-448X0.5/N DUAL, 200 W', photo: 'media/ledpanel.jpg', job: 'Soft, even white light over the stage. Can be warm white or cool white.' },
-    par:   { name: 'LED PAR light', model: 'PARL-60X3/BD', photo: 'media/par.jpg', job: 'Strong coloured light on the stage floor.' },
-    cyc:   { name: 'Cyclorama light', model: 'CYCL-108X4QY', photo: 'media/cyc.jpg', job: 'Washes the back wall of the stage with colour.' }
+    spot: { name: 'LED zoom spotlight', plural: 'spotlights', model: 'SL-350DUAL2/N, 350 W', photo: 'media/spot.jpg',
+      job: 'Lights people in one area of the stage or the steps, from the side wall of the hall.',
+      where: '8: a column of 4 on each side wall', colour: 'White, from warm to cool', pages: 'Page of Fixture 0',
+      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. Some light the steps, for people walking up to receive a prize.' },
+    panel: { name: 'LED panel light', plural: 'panel lights', model: 'PL-448X0.5/N DUAL, 200 W', photo: 'media/ledpanel.jpg',
+      job: 'Soft, even white light over the stage. Can be warm white or cool white.',
+      where: '12: 6 in stage row 1 and 6 in stage row 2', colour: 'White, from warm to cool', pages: 'Page of Fixture 1 and 2',
+      use: 'General light over the whole stage, for assemblies and talks. It is soft, so it does not dazzle people on stage.' },
+    par: { name: 'LED PAR light', plural: 'PAR lights', model: 'PARL-60X3/BD', photo: 'media/par.jpg',
+      job: 'Strong coloured light on the stage floor.',
+      where: '4: lights 2 and 7 in stage rows 1 and 2', colour: 'Any colour, and white', pages: 'Page of Fixture 1 and 2',
+      use: 'Colour and effects for performances. Some scenes make them blink, so ask your teacher first.' },
+    cyc: { name: 'Cyclorama light', plural: 'cyclorama lights', model: 'CYCL-108X4QY', photo: 'media/cyc.jpg',
+      job: 'Washes the back wall of the stage with colour.',
+      where: '4: stage row 3, at the back', colour: 'Any colour, and white', pages: 'Page of Fixture 3',
+      use: 'Colouring the back wall to set a mood, such as yellow for an assembly or blue for a performance.' }
   };
 
-  // Stage zones, counted from the left as you face the stage. ZONE_OF gives the zone for wall lights 1 to 8.
-  const ZONES = ['left end', 'centre left', 'centre right', 'right end'];
-  const ZONE_OF = [4, 3, 2, 1, 1, 2, 3, 4];
-  const zoneCheck = 'Which zone each wall light covers. This guide assumes 4 zones, with the top light reaching furthest across.';
+  // Where each wall light is aimed. Left and right are as you face the stage.
+  // AIM_OF lists wall lights 1 to 8. Change these to match the real hall once they are mapped.
+  const AIMS = {
+    zone1: 'Stage, left end', zone2: 'Stage, centre left', zone3: 'Stage, centre right', zone4: 'Stage, right end',
+    stepsL: 'Steps, left', stepsC: 'Steps, centre', stepsR: 'Steps, right'
+  };
+  const AIM_OF = ['zone4', 'zone3', 'zone2', 'zone1', 'zone1', 'zone2', 'zone3', 'zone4'];
+  const zoneCheck = 'Where each wall light is aimed. Some light the steps. Not yet mapped at the hall, so this is a guess.';
 
   const FIX = [];
   const spotCheck = 'The manual\'s table and its hall diagram disagree about which side lights 2 and 5 are on. This guide follows the diagram and the DMX sheet.';
   for (let i = 1; i <= 8; i++) FIX.push({
     id: 's' + i, n: i, type: 'spot', row: i <= 4 ? 'Left wall' : 'Right wall', page: 0,
-    dmx: [(i - 1) * 5 + 1, i * 5], zone: ZONE_OF[i - 1],
+    dmx: [(i - 1) * 5 + 1, i * 5], aim: AIM_OF[i - 1],
     place: ['top', 'second from top', 'third from top', 'bottom'][(i - 1) % 4],
     check: zoneCheck + (i === 2 || i === 5 ? ' ' + spotCheck : '')
   });
@@ -100,5 +116,5 @@
       ok: a => a.faders[0] < .02, show: a => a.set({ faders: only(0) }), done: 'Scene off. You can now run any scene in the hall the same way.' }
   ];
 
-  window.GUIDE = { ZONES, TYPES, FIX, SCENES, STEPS };
+  window.GUIDE = { AIMS, TYPES, FIX, SCENES, STEPS };
 })();

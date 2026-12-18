@@ -21,8 +21,17 @@ window.Hall = function (canvas, labelBox, onPick) {
   }
 
   // Hall shell. Walls face inwards only, so they disappear when you look from outside.
-  add(new T.PlaneGeometry(22, 15), mat('#4b4450'), 0, 0, 7.5, null, faint).rotation.x = -Math.PI / 2;
-  [-1, 1].forEach(s => { add(new T.PlaneGeometry(15, 7.5), mat('#343c4e'), s * 11, 3.75, 7.5, null, null).rotation.y = -s * Math.PI / 2; });
+  add(new T.PlaneGeometry(22, 26), mat('#4b4450'), 0, 0, 13, null, faint).rotation.x = -Math.PI / 2;
+  [-1, 1].forEach(s => {
+    add(new T.PlaneGeometry(26, 7.5), mat('#343c4e'), s * 11, 3.75, 13, null, null).rotation.y = -s * Math.PI / 2;
+    for (let z = 4; z < 25; z += 4.6) add(new T.PlaneGeometry(3, 2.8), mat('#4a4f5a'), s * 10.97, 1.4, z, null, null).rotation.y = -s * Math.PI / 2; // folding doors
+  });
+  // Back of the hall, as the presenters see it: main entrance below, a raised room with a window above.
+  // Flat pieces that face the stage only, so they vanish when the camera is behind the hall.
+  const back = (w, h, colr, x, y, z) => { const m = add(new T.PlaneGeometry(w, h), mat(colr), x, y, z, null, null); m.rotation.y = Math.PI; return m; };
+  back(22, 7.5, '#3a4150', 0, 3.75, 26);
+  back(9, 2.2, '#6b7280', 0, 3.3, 25.9); back(4, 2.4, '#7b8290', 0, 5.6, 25.85); back(2.6, 1, '#1d3a66', 0, 5.6, 25.8);
+  [-2.2, 0, 2.2].forEach(x => back(1.6, 2.2, '#9fb7a8', x, 1.1, 25.9));
   // Stage, with a strip in front of the curtain (z 0 to 1.4), then wide steps down to the hall floor
   add(box(14, 1, 8.8), mat('#6d5a48'), 0, .5, -3);
   for (let i = 0; i < 6; i++) { const h = 1 - (i + 1) / 6; add(box(16 + i, h, .38), mat('#5a4b40'), 0, h / 2, 1.59 + i * .38); }
@@ -118,6 +127,8 @@ window.Hall = function (canvas, labelBox, onPick) {
     }
     const hit = add(new T.SphereGeometry(.62, 8, 6), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, g, null);
     hit.userData.id = f.id; hits.push(hit);
+    const glare = new T.Sprite(new T.SpriteMaterial({ map: tex, color: 0, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    glare.position.z = .55; glare.scale.setScalar(f.type === 'spot' ? 1.5 : 1.1); glare.visible = false; g.add(glare);
     const ring = new T.Mesh(new T.TorusGeometry(.75, .04, 6, 32), new T.MeshBasicMaterial({ color: '#ffc94d' })); ring.visible = false; g.add(ring);
 
     const pool = glow({ map: tex, clippingPlanes: clip }), pm = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), pool);
@@ -133,17 +144,20 @@ window.Hall = function (canvas, labelBox, onPick) {
     cg.setAttribute('color', new T.BufferAttribute(col, 3));
     const beam = glow({ vertexColors: true, side: T.DoubleSide }), bm = new T.Mesh(cg, beam);
     bm.position.copy(P).lerp(A, .5); bm.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), P.clone().sub(A).normalize()); scene.add(bm);
-    units[f.id] = { tgt: new T.Vector3(t[0], 0, t[2]), r, lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
+    units[f.id] = { glare, pos: P, fwd: A.clone().sub(P).normalize(), tgt: new T.Vector3(t[0], 0, t[2]), r, lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
   });
 
   const tags = [['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
     .map(([s, ...p]) => { const e = document.createElement('span'); e.textContent = s; labelBox.append(e); return { e, w: e.offsetWidth / 2 + 6, p: new T.Vector3(...p) }; });
 
-  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3] };
+  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3], stage: [0, 2.6, .8, 0, 2.55, 1.3] };
   let dirty = true, W = 0, H = 0, view = 'corner', moved = false;
   function fit() { // keep the whole hall in frame on narrow screens
-    const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), k = Math.max(1, 1.5 / cam.aspect);
-    ctl.maxDistance = 50 * k;
+    const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), eye = view === 'stage', k = eye ? 1 : Math.max(1, 1.5 / cam.aspect);
+    // From the stage: stand at a presenter's eye height and look around, rather than circle the hall
+    ctl.maxDistance = 50 * k; ctl.minDistance = eye ? .1 : 8; ctl.enableZoom = !eye; ctl.rotateSpeed = eye ? -.4 : 1;
+    cam.fov = eye ? 78 : 38; cam.updateProjectionMatrix();
+    for (const id in units) units[id].bm.material.visible = !eye; // no haze when standing in the beams
     cam.position.set(c[0], c[1], c[2]).sub(t).multiplyScalar(k).add(t); ctl.target.copy(t); ctl.update(); dirty = true;
   }
   ctl.addEventListener('change', () => { dirty = true; });
@@ -201,9 +215,15 @@ window.Hall = function (canvas, labelBox, onPick) {
       stex.repeat.y = Math.max(.001, now.screen); stex.offset.y = 1 - stex.repeat.y;
       washMat.color.setScalar(now.screen > .95 ? washOn * .85 : 0); // the lights wash out the full screen
       if (!dirty) return;
-      dirty = false; renderer.render(scene, cam);
+      dirty = false;
+      for (const k in units) { // a light shining towards the camera dazzles, as it does for a presenter
+        const u = units[k], lit = Math.max(u.col.r, u.col.g, u.col.b);
+        const d = lit > .004 ? Math.max(0, u.fwd.dot(v.copy(cam.position).sub(u.pos).normalize())) : 0;
+        u.glare.visible = d > .5; if (u.glare.visible) u.glare.material.color.copy(u.col).multiplyScalar(Math.pow(d, 6) * 1.1);
+      }
+      renderer.render(scene, cam);
       tags.forEach(t => {
-        v.copy(t.p).project(cam);
+        v.copy(t.p).project(cam); t.e.hidden = v.z > 1; // behind the camera
         t.e.style.transform = `translate(${Math.min(W - t.w, Math.max(t.w, (v.x + 1) / 2 * W))}px,${(1 - v.y) / 2 * H}px) translate(-50%,calc(-100% - 12px))`;
       });
     }

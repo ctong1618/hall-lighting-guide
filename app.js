@@ -85,6 +85,9 @@
     fig(vid('media/stage.jpg', 'media/stage.mp4', 'Coloured lights on the stage'), 'The stage with colours running', 'PAR lights colour the floor. Cyclorama lights colour the back wall.') +
     fig('<img src="media/screen.jpg" alt="The stage with the screen down and the back wall lit purple">', 'Screen down, back wall lit', 'The centre lights of rows 1 and 2 are off, so the picture stays clear. Row 3 lights the back wall around the screen.') +
     fig('<img src="media/screenside.jpg" alt="The screen seen from the side of the stage, with a row of lights above">', 'The screen from the side of the stage', 'The screen hangs just behind stage row 2.') +
+    fig('<img src="media/fromstage.jpg" alt="The hall seen from the stage, with a wall spotlight shining towards the camera">', 'From the stage, spotlight on', 'This is what a presenter sees. The wall spotlight shines straight at the stage, so it dazzles.') +
+    fig('<img src="media/rostrumview.jpg" alt="The hall seen from beside the rostrum">', 'From the rostrum', 'The view a speaker has across the hall.') +
+    fig('<img src="media/wallcolumn.jpg" alt="A column of four spotlights on a pillar of the side wall">', 'Wall spotlights', 'Each side wall has a column of 4 spotlights on a pillar, high above the doors.') +
     fig('<img src="media/rig2.jpg" alt="Looking up at stage rows 1 and 2 next to the screen">', 'Rows 1 and 2 beside the screen', 'You can see how close the lights are to the screen.') +
     fig('<img src="media/rig.jpg" alt="Looking up at two rows of lights above the stage">', 'Stage rows 1 and 2, from below', 'Each row has 6 square panels and 2 round PAR lights. The PARs are lit in this photo.') +
     fig('<img src="media/console.jpg" alt="Labelled photo of the lighting console">', 'The console', 'This guide shows only the part you need for scenes: the page buttons and the bottom row of faders.') +
@@ -214,7 +217,11 @@
     console.error(e); $('.tools').remove(); $('.hint').remove();
     $('#view').insertAdjacentHTML('beforeend', '<p class="nogl">This device cannot show the 3D hall. Open Lights to see the plan light up instead.</p>');
   }
-  $$('[data-cam]').forEach(b => { b.onclick = () => hall.view(b.dataset.cam); });
+  const HINT = 'Drag to turn. Tap a light to see what it is.';
+  $$('[data-cam]').forEach(b => { b.onclick = () => {
+    hall.view(b.dataset.cam);
+    $('.hint').textContent = b.dataset.cam === 'stage' ? 'What a presenter sees from the front of the stage. Drag to look around. Left and right are as the audience sees them, so the left wall is on your right.' : HINT;
+  }; });
   $$('[data-zoom]').forEach(b => { b.onclick = () => hall.zoom(+b.dataset.zoom); });
   const dots = {}; $$('.dot').forEach(d => { dots[d.dataset.id] = d; });
   let last = 0, lastStage = 0;

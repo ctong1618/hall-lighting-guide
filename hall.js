@@ -30,7 +30,7 @@ window.Hall = function (canvas, labelBox, onPick) {
   // Flat pieces that face the stage only, so they vanish when the camera is behind the hall.
   const back = (w, h, colr, x, y, z) => { const m = add(new T.PlaneGeometry(w, h), mat(colr), x, y, z, null, null); m.rotation.y = Math.PI; return m; };
   back(22, 7.5, '#3a4150', 0, 3.75, 26);
-  back(9, 2.2, '#6b7280', 0, 3.3, 25.9); back(4, 2.4, '#7b8290', 0, 5.6, 25.85); back(2.6, 1, '#1d3a66', 0, 5.6, 25.8);
+  back(9, 2.2, '#6b7280', 0, 3.3, 25.9); back(4, 2.2, '#7b8290', 0, 6.3, 25.85); back(2.6, 1, '#1d3a66', 0, 6.3, 25.8);
   [-2.2, 0, 2.2].forEach(x => back(1.6, 2.2, '#9fb7a8', x, 1.1, 25.9));
   // Stage, with a strip in front of the curtain (z 0 to 1.4), then wide steps down to the hall floor
   add(box(14, 1, 8.8), mat('#6d5a48'), 0, .5, -3);
@@ -147,10 +147,10 @@ window.Hall = function (canvas, labelBox, onPick) {
     units[f.id] = { glare, pos: P, fwd: A.clone().sub(P).normalize(), tgt: new T.Vector3(t[0], 0, t[2]), r, lens, pool, beam, pm, bm, ring, col: new T.Color(0, 0, 0), gain: GAIN[f.type] };
   });
 
-  const tags = [['Control room, lighting console', 0, 7.1, 25.8], ['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
+  const tags = [['Control room, lighting console', 0, 7.35, 25.8], ['Left wall spotlights', -10.8, 7.5, 6], ['Right wall spotlights', 10.8, 7.5, 6], ['Stage row 1', -4.6, 7, -1], ['Stage row 2', -.4, 7, -3.4], ['Stage row 3, cyclorama', 4.4, 7, -5.6], ['Rostrum', 5.3, 2.3, .75]]
     .map(([s, ...p]) => { const e = document.createElement('span'); e.textContent = s; labelBox.append(e); return { e, w: e.offsetWidth / 2 + 6, p: new T.Vector3(...p) }; });
 
-  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 6, 31, 0, 2.6, 0], top: [0, 33, 4, 0, 0, 3], stage: [0, 2.6, .8, 0, 2.55, 1.3], booth: [0, 5.6, 25.7, 0, 5.54, 25.2] };
+  const CAMS = { corner: [-13, 15, 25, .8, 1.6, 2.4], front: [0, 1.2, 18, 0, 2.8, 0], top: [0, 33, 4, 0, 0, 3], stage: [0, 2.6, .8, 0, 2.55, 1.3], booth: [0, 6.4, 25.7, 0, 6.29, 25.2] };
   let dirty = true, W = 0, H = 0, view = 'corner', moved = false;
   function fit() { // keep the whole hall in frame on narrow screens
     const c = CAMS[view], t = new T.Vector3(c[3], c[4], c[5]), eye = view === 'stage' || view === 'booth', k = eye ? 1 : Math.max(1, 1.5 / cam.aspect);
@@ -223,7 +223,7 @@ window.Hall = function (canvas, labelBox, onPick) {
       }
       renderer.render(scene, cam);
       tags.forEach(t => {
-        v.copy(t.p).project(cam); t.e.hidden = v.z > 1 || (t.p.z > 25 && (cam.position.z > 25.5 || view === 'booth')); // behind the camera, or the control room seen from behind or inside
+        v.copy(t.p).project(cam); t.e.hidden = v.z > 1 || (t.p.z > 25 && (cam.position.z > 25.5 || view === 'booth')) || (1 - v.y) / 2 * H < 95; // behind the camera, the control room seen from behind or inside, or up in the title area
         t.e.style.transform = `translate(${Math.min(W - t.w, Math.max(t.w, (v.x + 1) / 2 * W))}px,${(1 - v.y) / 2 * H}px) translate(-50%,calc(-100% - 12px))`;
       });
     }

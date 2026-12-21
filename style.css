@@ -117,6 +117,32 @@ nav :focus-visible{outline-offset:-3px}
 .dot[aria-pressed=true]{outline:3px solid #ffc94d;outline-offset:1px}
 .info{display:grid;grid-template-columns:120px 1fr;gap:4px 16px;margin-top:16px}
 .info img{width:120px;height:110px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.cols.r1,.cols.r2,.cols.r3{grid-template-columns:1fr}
+.cols h3{margin:12px 0 4px}
+.one{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--line);border-radius:6px;background:#fff;text-align:left;font-size:15px;line-height:1.2}
+.one span{flex:1;min-width:0}
+.one small{font-size:14px;color:var(--soft)}
+.one[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.one i,.cs i{flex:none;width:16px;height:16px;border-radius:50%;border:1px solid #8a94a3}
+.cols:not(.walls)>div{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.cols:not(.walls) h3{grid-column:1/-1}
+#p-one .note{font-size:14px;color:var(--soft)}
+#p-one .flag{font-size:15px;margin:8px 0}
+.ctl{margin:14px 0 18px;padding:12px 14px 14px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.ctl h3{margin:0 0 10px}
+.cs{display:flex;gap:6px}
+.cs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid #8a95a5;border-radius:6px;background:none;font-size:15px}
+.cs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ctl label{display:block;margin-top:14px;font-size:15px}
+.ctl input{display:block;width:100%;height:32px;accent-color:var(--blue)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acts .btn{min-height:38px}
+.how{padding-left:22px;font-size:15px}
+.how li{padding:4px 0}
+.how .unsure::marker{color:var(--amber);font-weight:600}
 .whites{width:100%;border-collapse:collapse;margin:10px 0 8px;font-size:15px}
 .whites th,.whites td{text-align:left;vertical-align:middle;padding:9px 8px 9px 0;border-bottom:1px solid #d5dbe2}
 .whites thead th{font-size:14px;font-weight:500}

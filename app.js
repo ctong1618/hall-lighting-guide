@@ -31,7 +31,7 @@
   $('#p-scenes').innerHTML = `<div class="find"><input id="q" type="search" placeholder="Search, for example rostrum" aria-label="Search scenes">${Object.keys(FILT).map(k => `<button class="chip" data-f="${k}">${FILT[k]}</button>`).join('')}</div><div id="sc"></div>`;
   function drawScenes() {
     const q = $('#q').value.trim().toLowerCase();
-    $$('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filt));
+    $$('#p-scenes .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filt));
     const hit = SCENES.filter(s => (filt === 'all' || s.kind === filt) && (s.name + ' ' + s.manual).toLowerCase().includes(q));
     const swatch = l => `<i style="background:${/rain/.test(l.fx) ? 'linear-gradient(90deg,red,#fd0,#2d5,#25f,#c2f)' : l.color}"></i>`;
     const tail = hit.length ? (q || filt !== 'all' ? '' : '<h3>Page 3, A and B</h3><p>Empty in the manual.</p>') : '<p>No scene matches. Try another word, or choose All.</p>';
@@ -100,6 +100,9 @@
     fig(vid('media/touchpanel.jpg', 'media/touchpanel.mp4', 'Wall touch panel changing between scenes'), 'Wall touch panel', 'It has All On, All Off and Scenes 1 to 8. <span class="flag">To confirm: the manual does not explain this panel.</span>') +
     fig('<img src="media/dmx.jpg" alt="Printed sheet of DMX addresses">', 'DMX address sheet', 'Each light listens on its own channel numbers. You only need these when setting up or fixing a light.');
 
+  const one = OneLight($('#p-one'), () => { update(); if (hall) hall.select(one.id); });
+  const byHand = () => !$('#p-one').hidden;
+
   /* ---------- tabs ---------- */
   const tabs = $$('[role=tab]');
   function tab(n, focus) {
@@ -107,12 +110,12 @@
       const on = t.id === 't-' + n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
       $('#p-' + t.id.slice(2)).hidden = !on; if (on && focus) t.focus();
     });
-    if (n === 'lights') return drawInfo();
-    S.solo = null; update(); if (hall) hall.select(null);
+    if (n === 'lights') { update(); return drawInfo(); }
+    S.solo = null; update(); if (hall) hall.select(n === 'one' ? one.id : null);
   }
   tabs.forEach((t, i) => {
     t.onclick = () => tab(t.id.slice(2));
-    t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) tab(tabs[(i + d + 4) % 4].id.slice(2), true); };
+    t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) tab(tabs[(i + d + tabs.length) % tabs.length].id.slice(2), true); };
   });
 
   /* ---------- console controls ---------- */
@@ -198,7 +201,7 @@
     const mine = SCENES.filter(s => s.bank === b);
     $('#list').innerHTML = !b ? '' : mine.length ? mine.map(s => `<li class="${S.faders[s.f - 1] > 0 ? 'on' : ''}"><b>Fader ${s.f}</b>${s.name}</li>`).join('') : '<li>This page is empty in the manual.</li>';
     const f = S.solo && FIX.find(x => x.id === S.solo[0]), many = S.solo && S.solo.length > 1;
-    $('#now').innerHTML = many ? `All ${S.solo.length} ${TYPES[f.type].plural}<small>${TYPES[f.type].where}</small>` : f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
+    $('#now').innerHTML = byHand() ? one.title() : many ? `All ${S.solo.length} ${TYPES[f.type].plural}<small>${TYPES[f.type].where}</small>` : f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
       : on.length && !why ? `${on.map(x => x.s.name).join(' + ')}<small>Page ${b[0]}, ${b[1]}, fader ${on.map(x => x.s.f).join(' + ')}</small>` : (why || 'All lights off');
     lesson();
   }
@@ -208,6 +211,7 @@
   const hue = h => [0, 4, 2].map(o => Math.min(1, Math.max(0, Math.abs(((h * 6 + o) % 6) - 3) - 1)));
   const cur = {}; FIX.forEach(f => { cur[f.id] = [0, 0, 0]; });
   function wanted(t) {
+    if (byHand()) return one.out();
     if (S.solo) return Object.fromEntries(S.solo.map(id => [id, [1, 1, 1]]));
     const out = {}, lv = {}, m = S.dbo ? 0 : S.masters[0] * S.masters[2];
     active().forEach(({ v, s }) => s.looks.forEach(l => l.ids.forEach((id, i) => {
@@ -218,7 +222,7 @@
     })));
     return out;
   }
-  try { hall = Hall($('#gl'), $('#labels'), id => { tab('lights'); pick(id); }); }
+  try { hall = Hall($('#gl'), $('#labels'), id => { if (byHand()) return one.choose(id); tab('lights'); pick(id); }); }
   catch (e) {
     console.error(e); $('.tools').remove(); $('.hint').remove();
     $('#view').insertAdjacentHTML('beforeend', '<p class="nogl">This device cannot show the 3D hall. Open Lights to see the plan light up instead.</p>');

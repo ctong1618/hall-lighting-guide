@@ -100,7 +100,8 @@
     fig(vid('media/touchpanel.jpg', 'media/touchpanel.mp4', 'Wall touch panel changing between scenes'), 'Wall touch panel', 'It has All On, All Off and Scenes 1 to 8. <span class="flag">To confirm: the manual does not explain this panel.</span>') +
     fig('<img src="media/dmx.jpg" alt="Printed sheet of DMX addresses">', 'DMX address sheet', 'Each light listens on its own channel numbers. You only need these when setting up or fixing a light.');
 
-  const one = OneLight($('#p-one'), () => { update(); if (hall) hall.select(one.id); });
+  const one = OneLight($('#p-one'), () => { update(); wide(); if (hall) hall.select(one.id); });
+  const wide = () => $('main').classList.toggle('wide', byHand() && one.real); // the drawn console needs a wider panel
   const byHand = () => !$('#p-one').hidden;
 
   /* ---------- tabs ---------- */
@@ -110,6 +111,7 @@
       const on = t.id === 't-' + n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
       $('#p-' + t.id.slice(2)).hidden = !on; if (on && focus) t.focus();
     });
+    wide();
     if (n === 'lights') { update(); return drawInfo(); }
     S.solo = null; update(); if (hall) hall.select(n === 'one' ? one.id : null);
   }

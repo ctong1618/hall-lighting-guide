@@ -180,6 +180,7 @@ main.wide{grid-template-columns:minmax(0,1fr) min(57vw,900px)}
 .rig .led{fill:#5c1f1f;pointer-events:none}
 .k.lit .led,.rig .led.lit{fill:#ff3b30;stroke:#ffd9d6;stroke-width:1.5}
 .f{cursor:ns-resize;touch-action:none}
+.rig svg .f,.rig svg .w,.fader,.fader *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .f .slot{stroke:#05070a;stroke-width:6;stroke-linecap:round}
 .f .tick{stroke:#8d96a3}
 .f .cap rect{fill:#d9c3a5;stroke:#0b0e13}.f.mas .cap rect{fill:#8f8d83}.f.sc .cap rect{fill:#f4f1ee}

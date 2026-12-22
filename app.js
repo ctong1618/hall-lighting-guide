@@ -126,7 +126,12 @@
     v = Math.min(1, Math.max(0, v)); v = v < .03 ? 0 : v > .97 ? 1 : v;
     (id[0] === 'm' ? S.masters : S.faders)[id[1]] = v; S.solo = null; msg = ''; update();
   }
+
+  // On a touch screen, a finger on a fader or wheel must move the control, not scroll the page.
+  // CSS touch-action is not enough: some phones and tablets ignore it, above all on drawn (SVG) parts.
+  const grip = e => { if (e.cancelable) e.preventDefault(); };
   $$('.fader').forEach(el => {
+    el.addEventListener('touchstart', grip, { passive: false }); el.addEventListener('touchmove', grip, { passive: false });
     const tr = el.querySelector('.track');
     const at = e => { const r = tr.getBoundingClientRect(); put(el.id, 1 - (e.clientY - r.top - 12) / (r.height - 24)); };
     el.onpointerdown = e => { if (e.button) return; el.setPointerCapture(e.pointerId); held = true; at(e); };

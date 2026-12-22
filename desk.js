@@ -171,6 +171,10 @@ window.Desk = function (box, onChange) {
     e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); press(e.dataset.k); } });
   });
   const drop = () => { if (held) { held = false; after(); } };
+  // On a touch screen, a finger on a fader or wheel must move the control, not scroll the page.
+  // CSS touch-action is not enough: some phones and tablets ignore it, above all on drawn (SVG) parts.
+  const grip = e => { if (e.cancelable) e.preventDefault(); };
+  $$('.f,.w').forEach(e => { e.addEventListener('touchstart', grip, { passive: false }); e.addEventListener('touchmove', grip, { passive: false }); });
   $$('.f').forEach(e => {
     const go = ev => { const r = $('svg').getBoundingClientRect(); slide(e.dataset.f, 1 - ((ev.clientY - r.top) * 735 / r.height - e.dataset.y) / e.dataset.len); };
     e.addEventListener('pointerdown', ev => { if (ev.button) return; e.setPointerCapture(ev.pointerId); held = true; go(ev); });

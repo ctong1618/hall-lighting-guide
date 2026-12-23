@@ -31,15 +31,12 @@
   };
   const AIM_OF = ['stepsFL', 'stepsL', 'stepsLC', 'stepsC1', 'stepsFR', 'stepsR', 'stepsRC', 'stepsC2'];
   const AT = [[-7.6, 3], [-5, 2.5], [-2.7, 2.7], [.6, 2.2], [6.7, 1.9], [4.1, 2], [1.7, 1.9], [-.7, 2.4]];
-  const zoneCheck = 'Where this light lands was taken from a photo at the hall. Which height on the wall it hangs at is still to be confirmed.';
 
   const FIX = [];
-  const spotCheck = 'The manual\'s table and its hall diagram disagree about which side lights 2 and 5 are on. This guide follows the diagram and the DMX sheet.';
   for (let i = 1; i <= 8; i++) FIX.push({
     id: 's' + i, n: i, type: 'spot', row: i <= 4 ? 'Left wall' : 'Right wall', page: 0,
     dmx: [(i - 1) * 5 + 1, i * 5], aim: AIM_OF[i - 1], at: AT[i - 1],
-    place: ['top', 'second from top', 'third from top', 'bottom'][(i - 1) % 4],
-    check: zoneCheck + (i === 2 || i === 5 ? ' ' + spotCheck : '')
+    place: ['top', 'second from top', 'third from top', 'bottom'][(i - 1) % 4]
   });
   const starts = [1, 6, 14, 19, 24, 29, 34, 42], isPar = i => i === 2 || i === 7;
   [[1, 250], [2, 150]].forEach(([row, base]) => {

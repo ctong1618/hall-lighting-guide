@@ -22,7 +22,6 @@ window.OneLight = function (box, onChange) {
     <div id="o-real"><label class="pickone">Light to practise <select id="o-sel">${Object.values(GROUPS).flatMap(g => g[1]).map(r => `<optgroup label="${r}">${FIX.filter(f => f.row === r).map(f => `<option value="${f.id}">${r}, light ${f.n}${f.place ? ` (${f.place})` : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <div id="o-desk"></div>
       <p class="flag">To confirm: step 5 is not in the school's manual. It comes from the manual of a console with the same layout. On the real one, the colour may be under a different grey button, and wheels A and B may do different things.</p>
-      <p class="flag">To confirm: which wall light is top or bottom follows the DMX sheet. Check it at the hall.</p>
       <p class="note">This drawing is for practice only. It does not move the real lights.</p>
       <p class="note">The page buttons are numbered 0 to 5, as in the school's manual. The real keys may be printed 1 to 6.</p>
       <p class="note">On the real console, do not press the blue <b>Scene</b> button or the blue buttons above the scene faders. They can save over a scene.</p></div>`;

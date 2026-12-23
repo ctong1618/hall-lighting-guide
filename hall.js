@@ -106,8 +106,7 @@ window.Hall = function (canvas, labelBox, onPick) {
     if (f.type === 'spot') {
       const side = f.n <= 4 ? -1 : 1, k = (f.n - 1) % 4;
       p = [side * 10.6, 6.9 - k * 1.15, 6]; r = 2.3; // one column per wall
-      const sx = { stepsL: -5, stepsC: 0, stepsR: 5 }[f.aim];
-      t = sx === undefined ? [-5.25 + (f.aim[4] - 1) * 3.5, 1, .7] : [sx, .5, 2.55];
+      t = [f.at[0], .5, f.at[1]];
     } else if (f.type === 'cyc') { p = [-4.2 + (f.n - 1) * 2.8, 6.4, -5.6]; t = [p[0], 3.6, -7.4]; r = 2.9; }
     else {
       const z = f.page === 1 ? -1 : -3.4;
@@ -134,7 +133,7 @@ window.Hall = function (canvas, labelBox, onPick) {
     const pool = glow({ map: tex, clippingPlanes: clip }), pm = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), pool);
     if (f.type === 'cyc') { pm.position.set(p[0], 3.9, -7.33); pm.scale.y = 1.25; }
     else if (t[1] < 1) { // on the steps: lie along the slope, drawn over the step edges
-      pool.clippingPlanes = [clip[0], clip[1]]; pool.depthTest = false;
+      pool.clippingPlanes = [new T.Plane(new T.Vector3(1, 0, 0), 10.4), new T.Plane(new T.Vector3(-1, 0, 0), 10.4), new T.Plane(new T.Vector3(0, 0, 1), -1.4)]; pool.depthTest = false;
       pm.rotation.x = -Math.PI / 2 + .41; pm.position.set(t[0], .55, t[2]); pm.scale.set(1.2, .5, 1);
     } else { pm.rotation.x = -Math.PI / 2; pm.position.set(t[0], 1.02 + hits.length * .0008, t[2]); if (f.type === 'spot') pm.scale.y = 1.25; }
     scene.add(pm);

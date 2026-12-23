@@ -5,9 +5,9 @@
 
   const TYPES = {
     spot: { name: 'LED zoom spotlight', plural: 'spotlights', model: 'SL-350DUAL2/N, 350 W', photo: 'media/spot.jpg',
-      job: 'Lights people in one area of the stage or the steps, from the side wall of the hall.',
+      job: 'Lights the steps in front of the stage, from the side wall of the hall. Each light covers one part of the steps.',
       where: '8, all the same type: a column of 4 on each side wall', colour: 'Two whites in every light: warm (yellowish) and cool (bluish). Use one, or mix them.', pages: 'Page of Fixture 0',
-      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. The wall lights can look like two types when some are set to warm white and others to cool white, but they are the same light. Some light the steps, for people walking up to receive a prize. When the curtain is closed, these are the lights that reach the front of the stage.' },
+      use: 'Lighting faces, so speakers and performers can be seen from the back of the hall. The wall lights can look like two types when some are set to warm white and others to cool white, but they are the same light. All 8 are focused on the steps: use them for performances on the steps, for people walking up to receive a prize, and when the curtain is closed, because they are the only lights that reach the front.' },
     panel: { name: 'LED panel light', plural: 'panel lights', model: 'PL-448X0.5/N DUAL, 200 W', photo: 'media/ledpanel.jpg',
       job: 'Soft, even white light over the stage. Can be warm white or cool white.',
       where: '12: 6 in stage row 1 and 6 in stage row 2', colour: 'White, from warm to cool', pages: 'Page of Fixture 1 and 2',
@@ -23,19 +23,21 @@
   };
 
   // Where each wall light is aimed. Left and right are as you face the stage.
-  // AIM_OF lists wall lights 1 to 8. Change these to match the real hall once they are mapped.
+  // AIM_OF lists wall lights 1 to 8, mapped from a photo of each light at the hall (December 2026).
+  // AT is where its pool lands on the steps: x across the hall (stage opening is -7 to 7), z from the stage edge (1.6) to the floor (3.5).
   const AIMS = {
-    zone1: 'Front of stage, left end', zone2: 'Front of stage, centre left', zone3: 'Front of stage, centre right', zone4: 'Front of stage, right end',
-    stepsL: 'Steps, left', stepsC: 'Steps, centre', stepsR: 'Steps, right'
+    stepsFL: 'Steps, far left end, lower steps', stepsL: 'Steps, left', stepsLC: 'Steps, left of centre', stepsC1: 'Steps, centre, a little right',
+    stepsFR: 'Steps, far right end, top steps', stepsR: 'Steps, right', stepsRC: 'Steps, right of centre', stepsC2: 'Steps, centre, a little left'
   };
-  const AIM_OF = ['zone4', 'zone3', 'zone2', 'zone1', 'zone1', 'zone2', 'zone3', 'zone4'];
-  const zoneCheck = 'Where each wall light is aimed. Some light the steps. Not yet mapped at the hall, so this is a guess.';
+  const AIM_OF = ['stepsFL', 'stepsL', 'stepsLC', 'stepsC1', 'stepsFR', 'stepsR', 'stepsRC', 'stepsC2'];
+  const AT = [[-7.6, 3], [-5, 2.5], [-2.7, 2.7], [.6, 2.2], [6.7, 1.9], [4.1, 2], [1.7, 1.9], [-.7, 2.4]];
+  const zoneCheck = 'Where this light lands was taken from a photo at the hall. Which height on the wall it hangs at is still to be confirmed.';
 
   const FIX = [];
   const spotCheck = 'The manual\'s table and its hall diagram disagree about which side lights 2 and 5 are on. This guide follows the diagram and the DMX sheet.';
   for (let i = 1; i <= 8; i++) FIX.push({
     id: 's' + i, n: i, type: 'spot', row: i <= 4 ? 'Left wall' : 'Right wall', page: 0,
-    dmx: [(i - 1) * 5 + 1, i * 5], aim: AIM_OF[i - 1],
+    dmx: [(i - 1) * 5 + 1, i * 5], aim: AIM_OF[i - 1], at: AT[i - 1],
     place: ['top', 'second from top', 'third from top', 'bottom'][(i - 1) % 4],
     check: zoneCheck + (i === 2 || i === 5 ? ' ' + spotCheck : '')
   });

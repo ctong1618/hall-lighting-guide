@@ -35,8 +35,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 456px;gap:14px;padding:0 2
 #warn{position:absolute;left:16px;right:16px;bottom:102px;max-width:520px;margin:0 auto;padding:8px 12px;border-radius:6px;background:var(--amber-bg);color:var(--amber);font-size:15px}
 .nogl{position:absolute;inset:0;display:grid;place-content:center;padding:30px;text-align:center}
 aside{background:var(--card);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-nav{display:flex;border-bottom:1px solid var(--line);flex:none}
-nav button{flex:1;padding:12px 4px 10px;border:0;background:none;font-weight:500;color:var(--soft);border-bottom:3px solid transparent}
+nav{display:flex;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+nav button{flex:1 0 auto;white-space:nowrap;padding:12px 6px 10px;border:0;background:none;font-weight:500;color:var(--soft);border-bottom:3px solid transparent}
 nav button:hover{color:var(--ink)}
 nav [aria-selected=true]{color:var(--ink);border-color:var(--blue)}
 nav :focus-visible{outline-offset:-3px}
@@ -153,7 +153,7 @@ main.wide{grid-template-columns:minmax(0,1fr) min(57vw,900px)}
   .wide .mode{float:left;width:290px;margin:0 14px 0 0}
   .wide .mode button{min-height:34px}
   .wide .pickone{margin-bottom:10px;min-height:42px}
-  .wide #o-desk{clear:both}
+  .wide #o-desk,.wide #v-desk{clear:both}
   .rig svg{max-width:max(520px,calc((100vh - 318px)*1.36));margin:0 auto}
 }
 #d-task{margin-bottom:6px}
@@ -198,6 +198,27 @@ main.wide{grid-template-columns:minmax(0,1fr) min(57vw,900px)}
 .how .did{color:var(--soft)}
 .how .good{color:var(--go);font-weight:500}
 .how .unsure::marker{color:var(--amber);font-weight:600}
+/* Save scene: map of free scene faders, and blinking or solid green save buttons on the drawn console */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.steps-plain{padding-left:22px;font-size:15px;margin:4px 0 8px}.steps-plain li{padding:2px 0}
+.smap{overflow-x:auto;margin:6px 0 4px}
+.smap table{border-collapse:separate;border-spacing:3px;font-size:14px}
+.smap th{font-weight:500;color:var(--soft);text-align:center;padding:0 2px}
+.smap tbody th{font-weight:600;color:var(--ink);padding-right:6px}
+.smap td{padding:0}
+.smap button,.legend i{display:block;width:30px;height:30px;border-radius:5px;border:1px solid #8a95a5;background:#fff;padding:0}
+.smap .used,.legend .used{background:#3a4250;border-color:#3a4250}
+.smap .free,.legend .free{border:2px dashed #14794a;background:#eef8f2}
+.smap .mine,.legend .mine{background:var(--blue);border-color:var(--blue)}
+.smap .now{outline:3px solid #ffc94d;outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:6px 0}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:16px;height:16px}
+#v-say{min-height:24px;font-weight:500}
+#p-save .note{font-size:14px;color:var(--soft)}
+.rig .k.green .led{fill:#2fd158;stroke:#d8ffe3;stroke-width:1.5}
+.rig .k.blink .led{animation:slot 1s steps(1) infinite}
+@keyframes slot{0%{fill:#2fd158;stroke:#d8ffe3;stroke-width:1.5}50%{fill:#1d2a22;stroke:none}}
+@media (prefers-reduced-motion:reduce){.rig .k.blink .led{animation:none;fill:none;stroke:#2fd158;stroke-width:2.5}}
 .whites{width:100%;border-collapse:collapse;margin:10px 0 8px;font-size:15px}
 .whites th,.whites td{text-align:left;vertical-align:middle;padding:9px 8px 9px 0;border-bottom:1px solid #d5dbe2}
 .whites thead th{font-size:14px;font-weight:500}

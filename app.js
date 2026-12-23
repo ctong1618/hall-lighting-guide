@@ -101,8 +101,9 @@
     fig('<img src="media/dmx.jpg" alt="Printed sheet of DMX addresses">', 'DMX address sheet', 'Each light listens on its own channel numbers. You only need these when setting up or fixing a light.');
 
   const one = OneLight($('#p-one'), () => { update(); wide(); if (hall) hall.select(one.id); });
-  const wide = () => $('main').classList.toggle('wide', byHand() && one.real); // the drawn console needs a wider panel
-  const byHand = () => !$('#p-one').hidden;
+  const save = SaveScene($('#p-save'), () => { update(); wide(); });
+  const wide = () => $('main').classList.toggle('wide', byHand() && one.real || saving() && save.real); // the drawn console needs a wider panel
+  const byHand = () => !$('#p-one').hidden, saving = () => !$('#p-save').hidden;
 
   /* ---------- tabs ---------- */
   const tabs = $$('[role=tab]');
@@ -110,6 +111,7 @@
     tabs.forEach(t => {
       const on = t.id === 't-' + n; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
       $('#p-' + t.id.slice(2)).hidden = !on; if (on && focus) t.focus();
+      if (on) { const nv = t.parentNode, a = t.getBoundingClientRect(), b = nv.getBoundingClientRect(); nv.scrollLeft += a.left - b.left - (b.width - a.width) / 2; } // on a phone the tabs scroll sideways
     });
     wide();
     if (n === 'lights') { update(); return drawInfo(); }
@@ -132,6 +134,7 @@
   const grip = e => { if (e.cancelable) e.preventDefault(); };
   $$('.fader').forEach(el => {
     el.addEventListener('touchstart', grip, { passive: false }); el.addEventListener('touchmove', grip, { passive: false });
+    ['selectstart', 'dragstart'].forEach(t => el.addEventListener(t, e => e.preventDefault())); // a mouse drag must not select text
     const tr = el.querySelector('.track');
     const at = e => { const r = tr.getBoundingClientRect(); put(el.id, 1 - (e.clientY - r.top - 12) / (r.height - 24)); };
     el.onpointerdown = e => { if (e.button) return; el.setPointerCapture(e.pointerId); held = true; at(e); };
@@ -208,7 +211,7 @@
     const mine = SCENES.filter(s => s.bank === b);
     $('#list').innerHTML = !b ? '' : mine.length ? mine.map(s => `<li class="${S.faders[s.f - 1] > 0 ? 'on' : ''}"><b>Fader ${s.f}</b>${s.name}</li>`).join('') : '<li>This page is empty in the manual.</li>';
     const f = S.solo && FIX.find(x => x.id === S.solo[0]), many = S.solo && S.solo.length > 1;
-    $('#now').innerHTML = byHand() ? one.title() : many ? `All ${S.solo.length} ${TYPES[f.type].plural}<small>${TYPES[f.type].where}</small>` : f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
+    $('#now').innerHTML = byHand() ? one.title() : saving() ? save.title() : many ? `All ${S.solo.length} ${TYPES[f.type].plural}<small>${TYPES[f.type].where}</small>` : f ? `${f.row}, light ${f.n}<small>${TYPES[f.type].name}</small>`
       : on.length && !why ? `${on.map(x => x.s.name).join(' + ')}<small>Page ${b[0]}, ${b[1]}, fader ${on.map(x => x.s.f).join(' + ')}</small>` : (why || 'All lights off');
     lesson();
   }
@@ -219,6 +222,7 @@
   const cur = {}; FIX.forEach(f => { cur[f.id] = [0, 0, 0]; });
   function wanted(t) {
     if (byHand()) return one.out();
+    if (saving()) return save.out();
     if (S.solo) return Object.fromEntries(S.solo.map(id => [id, [1, 1, 1]]));
     const out = {}, lv = {}, m = S.dbo ? 0 : S.masters[0] * S.masters[2];
     active().forEach(({ v, s }) => s.looks.forEach(l => l.ids.forEach((id, i) => {

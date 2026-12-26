@@ -1,7 +1,8 @@
 /* The real console, drawn from the photo in the vendor's manual, for practising one light at a time.
    Steps 1 to 4 and 6 follow the vendor's manual. The attribute buttons and wheels follow the manual of a
    console with the same layout (KingKong 1024), so what each wheel does here is an assumption.
-   lesson 'save' practises saving a new scene, following "How to save Scene" in the vendor's manual. */
+   lesson 'save' practises saving a new scene, following "How to save Scene" in the vendor's manual.
+   It has two examples: 'podium' (three rows, one scene each) and 'walls' (one scene). */
 window.Desk = function (box, onChange, lesson) {
   const { FIX, TYPES, SCENES } = GUIDE, $ = s => box.querySelector(s), $$ = s => [...box.querySelectorAll(s)];
   const isWhite = f => f.type === 'spot' || f.type === 'panel', name = f => `${f.row}, light ${f.n}`;
@@ -15,6 +16,15 @@ window.Desk = function (box, onChange, lesson) {
   const taken = (b, i) => SCENES.find(s => s.bank === b && s.f === i) || kept[b + '-' + i];
   const free = b => b ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(i => !taken(b, i)) : [];
   const lit = () => Object.keys(K.prog).filter(id => K.prog[id].v > 0);
+  // The podium example: each row is saved as its own scene, so each row gets its own fader
+  const PARTS = [
+    { name: 'Row 3, back wall', page: 3, ids: ['c1', 'c2', 'c3', 'c4'], t: 'Row 3, back light. Press <b>Page of Fixture 3</b>, blue buttons <b>1 to 4</b>, then <b>Locate</b>.', done: 'The back wall is lit around the screen.' },
+    { name: 'Row 1, podium', page: 1, ids: ['r18'], t: 'Row 1, podium. Press <b>Page of Fixture 1</b>, blue button <b>8</b>, then <b>Locate</b>. This light points at the podium.', done: 'The podium is lit.' },
+    { name: 'Row 2, podium', page: 2, ids: ['r28'], t: 'Row 2, podium side. Press <b>Page of Fixture 2</b>, blue button <b>8</b>, then <b>Locate</b>.', done: 'The stage behind the podium is lit.' }
+  ];
+  const exact = p => lit().length === p.ids.length && p.ids.every(id => lit().includes(id)); // these lights and no others
+  const extra = p => lit().some(id => !p.ids.includes(id));
+  const fader = p => K.s[K.parts[p.name][1] - 1], home = need => ['3A', '3B'].find(b => free(b).length >= need);
 
   /* ---------- drawing: 1000 x 735, positions scaled from the photo ---------- */
   const T = (x, y, t, c = '', a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${t}</text>`;
@@ -76,8 +86,43 @@ window.Desk = function (box, onChange, lesson) {
     { t: () => 'Press <b>Exit</b>, then <b>Clear</b>. The lights go off, but your scene stays saved.', clr: true, want: () => K.exit ? ['clear'] : ['exit'], ok: () => K.cleared, show() { clear(); }, done: 'The lights are off.' },
     { t: () => `Test it: push scene fader <b>${K.at ? K.at[1] : ''}</b> up. Your look comes back.`, want: () => bank() !== K.at[0] ? [K.spage !== +K.at[0][0] ? 'p' + K.at[0][0] : 'p' + K.at[0][1]] : K.m[2] < .5 ? ['m2'] : ['s' + (K.at[1] - 1)], ok: () => bank() === K.at[0] && K.m[2] > .5 && K.s[K.at[1] - 1] > .8, show() { K.spage = +K.at[0][0]; K.sbank = K.at[0][1]; K.m[2] = 1; K.s[K.at[1] - 1] = 1; }, done: 'Your scene works.' }
   ];
-  const STEPS = SAVE ? SAVES : ONE, CLR = STEPS.findIndex(s => s.clr);
-  function saveTo(b, i) { kept[b + '-' + i] = { mine: true, prog: JSON.parse(JSON.stringify(K.prog)) }; K.at = [b, i]; K.saving = false; }
+  const setup = p => ({ part: p, t: () => p.t, want: () => wantPart(p), ok: () => exact(p), show() { K.page = p.page; K.prog = {}; K.sel = p.ids.slice(); locate(); }, done: p.done });
+  const store = p => ({
+    part: p, t: () => `Press <b>Scene</b>, then a <b>blinking</b> button. ${p.name.slice(0, 5)} is saved on its own fader.`,
+    want: () => !exact(p) ? wantPart(p) : K.home && bank() !== K.home ? goHome() : K.saving ? ['sc' + free(bank())[0]] : ['fnScene'], ok: () => !!K.parts[p.name],
+    show() {
+      const b = K.home || bank(); if (!b || !free(b).length) { reset(); msg = 'That page is full, so the practice starts again.'; return; }
+      K.spage = +b[0]; K.sbank = b[1]; if (!exact(p)) setup(p).show(); saveTo(b, free(b)[0]);
+    },
+    done: () => `${p.name}: saved on ${where()}.`
+  });
+  const wipe = () => ({ t: () => 'Press <b>Exit</b>, then <b>Clear</b>, so these lights do not get into the next scene.', clr: true, want: () => K.exit ? ['clear'] : ['exit'], ok: () => K.cleared, show() { clear(); }, done: 'Cleared. The scene stays saved.' });
+  function wantPart(p) {
+    const f = p.ids.find(id => !K.sel.includes(id));
+    return extra(p) || K.sel.some(id => !p.ids.includes(id)) ? ['clear'] : K.page !== p.page ? ['pg' + p.page] : f ? ['b' + byId(f).n] : ['locate'];
+  }
+  const goHome = () => K.spage !== +K.home[0] ? ['p' + K.home[0]] : K.sbank !== K.home[1] ? ['p' + K.home[1]] : K.m[2] < .5 ? ['m2'] : null;
+  const PODIUM = [
+    ONE[0],
+    { t: () => { const b = K.home || home(3) || '3A'; return `Choose where to save. Press <b>Page ${b[0]}</b>, then <b>${b[1]}</b>. You need 3 free faders, one for each row.`; }, want: () => { const b = home(3) || '3A'; return K.spage !== +b[0] ? ['p' + b[0]] : ['p' + b[1]]; },
+      ok: () => free(bank()).length >= 3, show() { const b = home(3) || '3A'; K.spage = +b[0]; K.sbank = b[1]; }, done: () => `You are on Page ${bank()}.` },
+    ...PARTS.flatMap(p => [setup(p), store(p), wipe()]),
+    { t: () => `Test it: push scene faders <b>${PARTS.map(p => K.parts[p.name] ? K.parts[p.name][1] : '').filter(Boolean).join(', ') || 'for all 3 rows'}</b> up. All 3 rows come on together.`,
+      want: () => goHome() || PARTS.filter(p => fader(p) <= .8).map(p => 's' + (K.parts[p.name][1] - 1)),
+      ok: () => bank() === K.home && K.m[2] > .5 && PARTS.every(p => fader(p) > .8),
+      show() { K.spage = +K.home[0]; K.sbank = K.home[1]; K.m[2] = 1; PARTS.forEach(p => { K.s[K.parts[p.name][1] - 1] = 1; }); }, done: 'One fader for each row.' },
+    { t: () => `Now set each row by itself. Bring the row 3 fader${K.parts[PARTS[0].name] ? ` (<b>${K.parts[PARTS[0].name][1]}</b>)` : ''} down to about half. The podium stays bright.`,
+      want: () => goHome() || (PARTS.slice(1).some(p => fader(p) <= .8) ? PARTS.slice(1).filter(p => fader(p) <= .8) : [PARTS[0]]).map(p => 's' + (K.parts[p.name][1] - 1)),
+      ok: () => bank() === K.home && K.m[2] > .5 && fader(PARTS[0]) >= .3 && fader(PARTS[0]) <= .7 && PARTS.slice(1).every(p => fader(p) > .8),
+      show() { K.spage = +K.home[0]; K.sbank = K.home[1]; K.m[2] = 1; PARTS.forEach((p, i) => { K.s[K.parts[p.name][1] - 1] = i ? 1 : .5; }); }, done: 'You dimmed row 3 and left the podium alone.' }
+  ];
+  let STEPS = SAVE ? PODIUM : ONE;
+  function saveTo(b, i) {
+    const p = STEPS === PODIUM && STEPS[step] && STEPS[step].part, good1 = p && exact(p) && (!K.home || K.home === b);
+    kept[b + '-' + i] = { mine: true, name: good1 ? p.name : 'Your practice scene', prog: JSON.parse(JSON.stringify(K.prog)) }; K.at = [b, i]; K.saving = false;
+    if (good1) { K.parts[p.name] = [b, i]; K.home = b; }
+    else if (p) msg = exact(p) ? `Saved, but the other rows are on Page ${K.home}. Save this row there too, so all 3 faders are side by side.` : `Saved, but not with only ${p.name.slice(0, 5).toLowerCase()} on. Press Clear, set up ${p.name.slice(0, 5).toLowerCase()} alone, then save again on another blinking button.`;
+  }
   const startOf = f => ({ v: 1, a: isWhite(f) ? 1 : 0, b: 1 }); // a, b: warm and cool for a white light; colour and white for the others
   function locate() { K.sel.forEach(id => { K.prog[id] = startOf(byId(id)); }); }
   function clear() { K.prog = {}; K.sel = []; K.attr = 0; K.exit = false; K.cleared = true; }
@@ -87,7 +132,8 @@ window.Desk = function (box, onChange, lesson) {
   }
   function reset() {
     K = { m: [0, 0, 0], s: Array(10).fill(0), top: Array(16).fill(0), page: null, sel: [], prog: {}, level: false, attr: 0, bank: 2, dbo: false, exit: false, cleared: false, dimmed: false, turned: 0, rot: { A: 0, B: 0, V: 0 },
-      spage: null, sbank: null, saving: false, at: null };
+      spage: null, sbank: null, saving: false, at: null, parts: {}, home: null };
+    if (SAVE && !home(3)) Object.keys(kept).forEach(k => delete kept[k]); // page 3 is full of practice scenes: start afresh
     step = 0; good = ''; msg = '';
   }
 
@@ -96,7 +142,7 @@ window.Desk = function (box, onChange, lesson) {
     const n = +k.replace(/\D/g, ''); msg = '';
     if (k !== 'exit' && k !== 'clear') K.exit = false;
     if (SAVE && savePress(k, n)) return after();
-    if (/^pg/.test(k)) { K.page = n; if (SAVE) { if (n) msg = 'The wall spotlights are on Page of Fixture 0.'; } else if (n !== fix.page) msg = `This is Page of Fixture ${n}. ${name(fix)} is on Page of Fixture ${fix.page}.`; }
+    if (/^pg/.test(k)) { K.page = n; if (SAVE) { const p = STEPS[step] && STEPS[step].part; if (p ? n !== p.page : STEPS === SAVES && n) msg = p ? `${p.name} is on Page of Fixture ${p.page}.` : 'The wall spotlights are on Page of Fixture 0.'; } else if (n !== fix.page) msg = `This is Page of Fixture ${n}. ${name(fix)} is on Page of Fixture ${fix.page}.`; }
     else if (/^b\d/.test(k)) {
       const f = K.page === null ? null : at(K.page, n);
       if (K.page === null) msg = 'Choose a Page of Fixture first, so the console knows which group of lights you mean.';
@@ -106,13 +152,13 @@ window.Desk = function (box, onChange, lesson) {
         if (f !== fix && !on && !SAVE) msg = `That selects ${name(f)}. You are practising ${name(fix)}. Press it again to let it go.`;
       }
     }
-    else if (k === 'locate') { if (K.sel.length) locate(); else msg = 'Select a light first, with a blue button.'; }
+    else if (k === 'locate') { if (K.sel.length) locate(); else msg = 'Select a light first, with a blue button.'; const p = STEPS[step] && STEPS[step].part; if (p && extra(p)) msg = `Other lights are on too, and they would be saved with ${p.name.slice(0, 5).toLowerCase()}. Press Clear, then set up this row again.`; }
     else if (k === 'mode') { K.level = !K.level; msg = K.level ? 'Dimmer Mode is on. The top faders now set brightness.' : 'Dimmer Mode is off. The top faders do not set brightness now.'; }
     else if (/^at/.test(k)) { K.attr = n; if (n !== 4) msg = `The wheels now control ${ATTR[n - 1].filter(Boolean).join(' and ').toLowerCase()}. This drawing only practises Colour.`; }
     else if (/^bk/.test(k)) { K.bank = n; if (n !== 2) msg = 'These are extra settings. Colour is in bank 1-8.'; }
     else if (k === 'dbo') { K.dbo = !K.dbo; if (K.dbo) msg = 'Blackout is on. Press DBO again to bring the light back.'; }
     else if (k === 'exit') { K.exit = true; K.saving = false; }
-    else if (k === 'clear') { const had = Object.keys(K.prog).length || K.sel.length; clear(); if (step < CLR) { K.cleared = false; if (had) msg = 'Clear switches off every light you set by hand.'; } }
+    else if (k === 'clear') { const had = Object.keys(K.prog).length || K.sel.length; clear(); if (STEPS[step] && !STEPS[step].clr) { K.cleared = false; if (had) msg = 'Clear switches off every light you set by hand.'; } }
     else if (k === 'fnScene' || /^sc/.test(k)) msg = 'Careful. On the real console this can save over a scene. Nothing is saved here.';
     else if (/^(p[123AB]|fl)/.test(k)) msg = 'This is for scenes. Practise scenes in the Console tab.';
     else msg = `You do not need this button to ${SAVE ? 'save a scene' : 'set one light'}.`;
@@ -132,7 +178,7 @@ window.Desk = function (box, onChange, lesson) {
     } else if (/^sc/.test(k)) {
       const b = bank(), t = b && taken(b, n);
       if (!K.saving) msg = 'Press the blue Scene button first. Then the free buttons blink.';
-      else if (t && t.mine) msg = `Fader ${n} already has your practice scene. Press a blinking button.`;
+      else if (t && t.mine) msg = `Fader ${n} already has a practice scene of yours. Press a blinking button.`;
       else if (t) msg = `Stop. Fader ${n} on Page ${b} has the school's scene "${t.name}". On the real console this saves over it. Press a blinking button.`;
       else saveTo(b, n);
     } else if (/^fl/.test(k)) msg = 'A flash button shows a scene only while you hold it. You do not need it here.';
@@ -174,7 +220,7 @@ window.Desk = function (box, onChange, lesson) {
     after();
   }
   function after() { // a step completes when you let go, and steps already done are passed over
-    while (!held && step < STEPS.length && STEPS[step].ok()) { const d = STEPS[step].done; good = typeof d === 'function' ? d() : d; step++; if (step === CLR) K.cleared = false; }
+    while (!held && step < STEPS.length && STEPS[step].ok()) { const d = STEPS[step].done; good = typeof d === 'function' ? d() : d; step++; if (STEPS[step] && STEPS[step].clr) K.cleared = false; }
     draw(); onChange();
   }
 
@@ -210,7 +256,7 @@ window.Desk = function (box, onChange, lesson) {
     if (p) L.push('Brightness ' + Math.round(p.v * 10), isWhite(sel[0]) ? `Warm ${Math.round(p.a * 10)}, cool ${Math.round(p.b * 10)}` : `Colour ${Math.round(p.a * 10)}, white ${Math.round(p.b * 10)}`);
     $('#d-lcd').innerHTML = L.map((t, i) => T(734, 402 + i * 31, t, 'scr', 'start')).join('');
     $('#d-h').textContent = s ? `Step ${step + 1} of ${STEPS.length}` : `All ${STEPS.length} steps done`; $('#d-b').textContent = s ? 'Show me' : 'Practise again';
-    const html = (good ? `<span class="good">${good}</span> ` : '') + (s ? s.t() : SAVE ? 'Practise again to save another scene. The fader you used now counts as taken.' : 'Choose another light above, or do this one again.');
+    const html = (good ? `<span class="good">${good}</span> ` : '') + (s ? s.t() : STEPS === PODIUM ? 'Keep moving the 3 faders to balance the rows. When you finish, bring them all down to 0.' : SAVE ? 'Practise again to save another scene. The fader you used now counts as taken.' : 'Choose another light above, or do this one again.');
     if ($('#d-p').dataset.h !== html) { $('#d-p').dataset.h = html; $('#d-p').innerHTML = html; }
     if (!held && want[0] !== shown) { shown = want[0]; if (step) bring(shown); }
     $('#d-msg').textContent = msg;
@@ -272,10 +318,11 @@ window.Desk = function (box, onChange, lesson) {
       playing().forEach(([t, v]) => Object.keys(t.prog).forEach(id => put(id, rgb(byId(id), t.prog[id]).map(x => x * t.prog[id].v * v)))); // a scene follows the Grand and Playback masters
       return o;
     },
+    use(k) { STEPS = k === 'walls' ? SAVES : PODIUM; reset(); draw(); }, // choose the example to practise
     kept: () => kept, at: () => K.at,
     title() {
       const l = lit(), pl = playing();
-      if (pl.length && !l.length) return `Your scene, Page ${bank()}<small>Playing from scene fader ${K.s.map((v, i) => v && taken(bank(), i + 1) ? i + 1 : 0).filter(Boolean).join(' + ')}</small>`;
+      if (pl.length && !l.length) return `${pl.length > 1 ? 'Your scenes' : 'Your scene'}, Page ${bank()}<small>Playing from scene fader ${K.s.map((v, i) => v && taken(bank(), i + 1) ? i + 1 : 0).filter(Boolean).join(' + ')}</small>`;
       if (!l.length) return 'All lights off<small>Set by hand on the console</small>';
       if (K.dbo) return 'Blackout is on'; if (level() < .02) return 'The masters are down, so nothing shows.';
       if (l.length > 1) return `${l.length} lights on<small>Set by hand on the console</small>`;

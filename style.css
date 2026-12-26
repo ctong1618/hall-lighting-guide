@@ -215,6 +215,8 @@ main.wide{grid-template-columns:minmax(0,1fr) min(57vw,900px)}
 .legend span{display:flex;align-items:center;gap:6px}.legend i{width:16px;height:16px}
 #v-say{min-height:24px;font-weight:500}
 #p-save .note{font-size:14px;color:var(--soft)}
+#p-save .flag{font-size:15px;margin:8px 0}
+#v-rows p{margin:8px 0}
 .rig .k.green .led{fill:#2fd158;stroke:#d8ffe3;stroke-width:1.5}
 .rig .k.blink .led{animation:slot 1s steps(1) infinite}
 @keyframes slot{0%{fill:#2fd158;stroke:#d8ffe3;stroke-width:1.5}50%{fill:#1d2a22;stroke:none}}

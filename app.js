@@ -102,7 +102,13 @@
 
   const one = OneLight($('#p-one'), () => { update(); wide(); if (hall) hall.select(one.id); });
   const save = SaveScene($('#p-save'), () => { update(); wide(); });
-  const wide = () => $('main').classList.toggle('wide', byHand() && one.real || saving() && save.real); // the drawn console needs a wider panel
+  const wide = () => { $('main').classList.toggle('wide', byHand() && one.real || saving() && save.real); lower(saving() && save.screen); }; // the drawn console needs a wider panel
+  let before = null; // where the screen was before the podium example lowered it
+  function lower(on) {
+    if (on === (before !== null)) return;
+    if (on) { before = S.screen; S.screen = 'full'; } else { if (S.screen === 'full') S.screen = before; before = null; }
+    $('#screen').value = S.screen;
+  }
   const byHand = () => !$('#p-one').hidden, saving = () => !$('#p-save').hidden;
 
   /* ---------- tabs ---------- */
